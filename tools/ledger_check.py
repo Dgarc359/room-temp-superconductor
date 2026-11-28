@@ -15,6 +15,10 @@ marked independent shares an author with the claim paper, or when Crossref
 marks the claim paper retracted and the file lists no retraction. A title that
 differs from the registered one is a warning.
 
+--wanted prints the open tasks the ledger shows, one Markdown checklist line
+each: unreplicated claims that need an independent replication or a null
+result, and measurements nobody has checked in the claim paper yet.
+
 Standard library only, Python 3.9+. Exit status 0 when every file passes.
 """
 import difflib
@@ -292,11 +296,39 @@ def online_check(claims, gap=1.0):
     return errs, warns
 
 
+MEASUREMENT_NAMES = {"zero_resistance": "zero resistance", "flux_expulsion": "flux expulsion (Meissner effect)",
+                     "heat_capacity": "a heat-capacity jump"}
+
+
+def wanted(claims):
+    """The open tasks the ledger itself shows, as (claim id, task), for files
+    that passed the offline check. Retracted claims are settled, and a
+    not-reproduced claim already has its answer, so only unreplicated claims
+    ask for replications; every unsettled claim asks for its unchecked
+    measurements."""
+    tasks = []
+    # By id, which the site's copy of this rule also uses: file-name order differs
+    # when one id is a prefix of another ("a-b.json" sorts before "a.json").
+    for o in sorted(claims.values(), key=lambda o: o["id"]):
+        if o["status"] == "retracted":
+            continue
+        if o["status"] == "unreplicated":
+            n = sum(1 for s in o["sources"] if s["role"] == "replication" and s["independent"] is True)
+            tasks.append((o["id"], "find a second independent replication, or a null result" if n
+                          else "find an independent replication or a null result"))
+        for k in MEASUREMENTS:
+            if o["measurements"][k] is None:
+                tasks.append((o["id"], "check whether the claim paper reports %s (measurements.%s is null)"
+                              % (MEASUREMENT_NAMES[k], k)))
+    return tasks
+
+
 def main(argv):
     online = "--online" in argv
-    args = [a for a in argv if a != "--online"]
-    if any(a.startswith("-") for a in args) or len(args) > 1:
-        print("usage: ledger_check.py [--online] [DIR]", file=sys.stderr)
+    want = "--wanted" in argv
+    args = [a for a in argv if a not in ("--online", "--wanted")]
+    if any(a.startswith("-") for a in args) or len(args) > 1 or (online and want):
+        print("usage: ledger_check.py [--online | --wanted] [DIR]", file=sys.stderr)
         return 2
     d = args[0] if args else "claims"
     try:
@@ -321,6 +353,12 @@ def main(argv):
         errs += e
         if not e:
             good[n] = obj
+    if want:
+        for e in errs:
+            print("error: " + e, file=sys.stderr)
+        for cid, task in wanted(good):
+            print("- [ ] %s: %s" % (cid, task))
+        return 1 if errs else 0
     warns = []
     if online and good:
         e, warns = online_check(good)
