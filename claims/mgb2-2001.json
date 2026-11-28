@@ -1,0 +1,40 @@
+{
+  "id": "mgb2-2001",
+  "material": "MgB2 (magnesium diboride)",
+  "family": "other",
+  "tc_k": 39,
+  "pressure_gpa": 0,
+  "year": 2001,
+  "status": "reproduced",
+  "summary": "A simple binary boride was found to superconduct at 39 K at ambient pressure, well above the previous record for a conventional phonon-mediated superconductor. Several groups quickly measured it in their own samples.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1038/35065039",
+      "title": "Superconductivity at 39 K in magnesium diboride",
+      "year": 2001,
+      "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1103/PhysRevLett.86.2423",
+      "title": "Superconductivity in Dense MgB2 Wires",
+      "year": 2001,
+      "independent": true,
+      "note": "Wires made by exposing boron filaments to magnesium vapour became superconducting just below 40 K."
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1103/PhysRevLett.86.2420",
+      "title": "Thermodynamic and Transport Properties of Superconducting Mg10B2",
+      "year": 2001,
+      "independent": true,
+      "note": "A sintered pellet showed a transition near 40 K in both resistance and magnetization."
+    }
+  ]
+}

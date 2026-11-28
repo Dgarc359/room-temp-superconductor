@@ -1,0 +1,32 @@
+{
+  "id": "au-ag-nanostructure-2018",
+  "material": "Au-Ag nanostructure (silver particles in a gold matrix)",
+  "family": "other",
+  "tc_k": 286,
+  "pressure_gpa": 0,
+  "year": 2018,
+  "status": "unreplicated",
+  "summary": "Films and pellets of silver particles in gold were reported to show vanishingly small resistance and diamagnetism at ambient conditions, with sample-specific transitions up to 286 K. A comment pointed to a repeated noise pattern in the published data, and no formal null result has been found.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "arxiv:1807.08572",
+      "title": "Coexistence of Diamagnetism and Vanishingly Small Electrical Resistance at Ambient Temperature and Pressure in Nanostructures",
+      "year": 2018,
+      "independent": false
+    },
+    {
+      "role": "comment",
+      "ref": "arxiv:1808.02929",
+      "title": "Repeated noise pattern in the data of arXiv:1807.08572, \"Evidence for Superconductivity at Ambient Temperature and Pressure in Nanostructures\"",
+      "year": 2018,
+      "independent": true,
+      "note": "Points to a repeated noise pattern in the claim's published data."
+    }
+  ]
+}

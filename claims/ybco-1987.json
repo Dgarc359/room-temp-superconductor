@@ -1,0 +1,39 @@
+{
+  "id": "ybco-1987",
+  "material": "YBa2Cu3O7-x (Y-Ba-Cu-O)",
+  "family": "cuprate",
+  "tc_k": 93,
+  "pressure_gpa": 0,
+  "year": 1987,
+  "status": "reproduced",
+  "summary": "A mixed-phase Y-Ba-Cu-O ceramic became superconducting near 93 K at ambient pressure, the first material to do so above the boiling point of liquid nitrogen. Other groups soon made single-phase samples that confirmed it.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1103/PhysRevLett.58.908",
+      "title": "Superconductivity at 93 K in a new mixed-phase Y-Ba-Cu-O compound system at ambient pressure",
+      "year": 1987,
+      "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1103/PhysRevLett.58.1676",
+      "title": "Bulk superconductivity at 91 K in single-phase oxygen-deficient perovskite Ba2YCu3O9-δ",
+      "year": 1987,
+      "independent": true,
+      "note": "A Bell Labs group working on single-phase samples."
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1088/0256-307x/4/6/013",
+      "title": "Zero resistance at 91.5K in the Ba-Y-Cu-O compound system",
+      "year": 1987,
+      "independent": true
+    }
+  ]
+}
