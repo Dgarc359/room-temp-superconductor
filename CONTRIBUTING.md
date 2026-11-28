@@ -3,6 +3,14 @@
 One pull request adds or updates one claim. CI runs the checker on every pull
 request; a file it refuses does not merge.
 
+## What's wanted
+
+`python3 tools/ledger_check.py --wanted` lists the open tasks the ledger itself
+shows: unreplicated claims that need an independent replication or a null
+result, and measurements nobody has checked in a claim paper yet. Each line is
+one small pull request. If you would rather not edit JSON, open a "Propose a
+claim or source" issue and a maintainer will turn it into a file.
+
 ## Add a claim
 
 1. Copy an existing file in `claims/` to `claims/<id>.json`. The id is
@@ -50,3 +58,6 @@ Each source:
   for it and did not find it. Commentary and theory go under `comment`, which
   does not change the status.
 - Credit for a pull request goes to its author.
+- A pull request that changes anything outside `claims/` (the checker, tests,
+  workflows) gets a line-by-line review before its CI result counts; see
+  `SECURITY.md`.
