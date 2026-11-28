@@ -1,0 +1,24 @@
+{
+  "id": "hg1223-pressure-quench-2026",
+  "material": "HgBa2Ca2Cu3O8+d (Hg-1223), pressure-quenched",
+  "family": "cuprate",
+  "tc_k": 151,
+  "pressure_gpa": 0,
+  "year": 2026,
+  "status": "unreplicated",
+  "summary": "Reports 151 K at ambient pressure in Hg-1223 retained after a pressure-quench protocol. No independent replication is listed yet.",
+  "measurements": {
+    "zero_resistance": null,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "arxiv:2603.12437",
+      "title": "Ambient-pressure 151-K superconductivity in HgBa2Ca2Cu3O8+d via pressure quench",
+      "year": 2026,
+      "independent": false
+    }
+  ]
+}

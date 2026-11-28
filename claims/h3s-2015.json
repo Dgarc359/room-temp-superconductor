@@ -1,0 +1,54 @@
+{
+  "id": "h3s-2015",
+  "material": "H3S (sulfur hydride)",
+  "family": "hydride",
+  "tc_k": 203,
+  "pressure_gpa": 155,
+  "year": 2015,
+  "status": "reproduced",
+  "summary": "Superconductivity at 203 K in compressed hydrogen sulfide, near 155 GPa, reported with resistance and magnetic measurements.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": true,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1038/nature14964",
+      "title": "Conventional superconductivity at 203 kelvin at high pressures in the sulfur hydride system",
+      "year": 2015,
+      "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1038/nphys3760",
+      "title": "Crystal structure of the superconducting phase of sulfur hydride",
+      "year": 2016,
+      "independent": false,
+      "note": "Shares authors with the claim paper."
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1093/nsr/nwz061",
+      "title": "High-temperature superconductivity in sulfur hydride evidenced by alternating-current magnetic susceptibility",
+      "year": 2019,
+      "independent": true
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.7566/JPSJ.88.123701",
+      "title": "Superconductivity of Pure H3S Synthesized from Elemental Sulfur and Hydrogen",
+      "year": 2019,
+      "independent": true
+    },
+    {
+      "role": "comment",
+      "ref": "doi:10.1103/PhysRevB.103.134505",
+      "title": "Nonstandard superconductivity or no superconductivity in hydrides under high pressure",
+      "year": 2021,
+      "independent": true,
+      "note": "Disputes the interpretation of hydride magnetic data."
+    }
+  ]
+}

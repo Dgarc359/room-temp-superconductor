@@ -1,0 +1,39 @@
+{
+  "id": "lah10-2019",
+  "material": "LaH10 (lanthanum superhydride)",
+  "family": "hydride",
+  "tc_k": 250,
+  "pressure_gpa": 170,
+  "year": 2019,
+  "status": "reproduced",
+  "summary": "Superconductivity near 250 K in lanthanum hydride at about 170 GPa, from resistance measurements.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1038/s41586-019-1201-8",
+      "title": "Superconductivity at 250 K in lanthanum hydride under high pressures",
+      "year": 2019,
+      "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1103/PhysRevLett.122.027001",
+      "title": "Evidence for Superconductivity above 260 K in Lanthanum Superhydride at Megabar Pressures",
+      "year": 2019,
+      "independent": true,
+      "note": "An independent report published at about the same time."
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1088/0256-307X/37/10/107401",
+      "title": "Superconductivity of Lanthanum Superhydride Investigated Using the Standard Four-Probe Configuration under High Pressures",
+      "year": 2020,
+      "independent": true
+    }
+  ]
+}

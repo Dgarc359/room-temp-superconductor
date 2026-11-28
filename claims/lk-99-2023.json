@@ -1,0 +1,46 @@
+{
+  "id": "lk-99-2023",
+  "material": "Pb10-xCux(PO4)6O (LK-99)",
+  "family": "other",
+  "tc_k": 400,
+  "pressure_gpa": 0,
+  "year": 2023,
+  "status": "not-reproduced",
+  "summary": "Preprints claimed superconductivity at or above 400 K at ambient pressure. Replications found none; a Cu2S impurity transition explains the reported resistance drop.",
+  "measurements": {
+    "zero_resistance": null,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "arxiv:2307.12008",
+      "title": "The First Room-Temperature Ambient-Pressure Superconductor",
+      "year": 2023,
+      "independent": false
+    },
+    {
+      "role": "comment",
+      "ref": "arxiv:2307.12037",
+      "title": "Superconductor Pb10-xCux(PO4)6O showing levitation at room temperature and atmospheric pressure and mechanism",
+      "year": 2023,
+      "independent": false,
+      "note": "A companion preprint by an overlapping author group."
+    },
+    {
+      "role": "null-result",
+      "ref": "arxiv:2308.04353",
+      "title": "First order transition in Pb10-xCux(PO4)6O (0.9<x<1.1) containing Cu2S",
+      "year": 2023,
+      "independent": true
+    },
+    {
+      "role": "null-result",
+      "ref": "arxiv:2308.06256",
+      "title": "Single crystal synthesis, structure, and magnetism of Pb10-xCux(PO4)6O",
+      "year": 2023,
+      "independent": true
+    }
+  ]
+}

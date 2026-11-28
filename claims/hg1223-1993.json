@@ -1,0 +1,45 @@
+{
+  "id": "hg1223-1993",
+  "material": "HgBa2Ca2Cu3O8+d (Hg-1223)",
+  "family": "cuprate",
+  "tc_k": 133,
+  "pressure_gpa": 0,
+  "year": 1993,
+  "status": "reproduced",
+  "summary": "Superconductivity above 130 K at ambient pressure in the Hg-Ba-Ca-Cu-O system; the ambient-pressure record for decades. Later work raised Tc above 150 K under pressure.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": true,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1038/363056a0",
+      "title": "Superconductivity above 130 K in the Hg-Ba-Ca-Cu-O system",
+      "year": 1993,
+      "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1038/365323a0",
+      "title": "Superconductivity above 150 K in HgBa2Ca2Cu3O8+d at high pressures",
+      "year": 1993,
+      "independent": true
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1126/science.262.5130.97",
+      "title": "Pressure-Induced Enhancement of Tc Above 150 K in Hg-1223",
+      "year": 1993,
+      "independent": true
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1103/PhysRevB.50.4260",
+      "title": "Superconductivity up to 164 K in HgBa2Cam-1CumO2m+2+d (m=1, 2, and 3) under quasihydrostatic pressures",
+      "year": 1994,
+      "independent": true
+    }
+  ]
+}

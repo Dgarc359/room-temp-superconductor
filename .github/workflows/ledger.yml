@@ -1,0 +1,46 @@
+# Checks every claim file on every pull request and on main.
+#
+# Locked down: the job token can only read, no secrets are used, checkout is
+# pinned to a full commit and keeps no credentials, and nothing is installed:
+# the runner's own python3 runs the standard-library checker. pull_request
+# (never pull_request_target) runs a fork's PR without access to this repo's
+# secrets or a write token.
+name: ledger
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledger-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Checker tests
+        run: python3 -I -m unittest discover -s tests -v
+      - name: Check every claim file
+        run: python3 -I tools/ledger_check.py claims
+
+  # Looks up every DOI and arXiv id: a reference must resolve, and a source
+  # marked independent must share no author with the claim paper.
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Resolve every source
+        run: python3 -I tools/ledger_check.py --online claims

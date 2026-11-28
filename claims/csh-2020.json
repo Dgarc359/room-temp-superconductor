@@ -1,0 +1,31 @@
+{
+  "id": "csh-2020",
+  "material": "Carbonaceous sulfur hydride (C-S-H)",
+  "family": "hydride",
+  "tc_k": 288,
+  "pressure_gpa": 267,
+  "year": 2020,
+  "status": "retracted",
+  "summary": "Claimed room-temperature superconductivity (288 K) at 267 GPa. Retracted by the journal in 2022.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": true,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1038/s41586-020-2801-z",
+      "title": "Room-temperature superconductivity in a carbonaceous sulfur hydride",
+      "year": 2020,
+      "independent": false
+    },
+    {
+      "role": "retraction",
+      "ref": "doi:10.1038/s41586-022-05294-9",
+      "title": "Retraction Note: Room-temperature superconductivity in a carbonaceous sulfur hydride",
+      "year": 2022,
+      "independent": false
+    }
+  ]
+}

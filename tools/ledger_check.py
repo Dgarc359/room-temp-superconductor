@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Check every claim file in a directory (default: claims/).
+
+Offline (the default): each file must match the format in CONTRIBUTING.md, and
+its stated status must equal the status the rules derive from its sources:
+
+  1. retracted       any source has role "retraction"
+  2. reproduced      at least two "replication" sources with independent: true
+  3. not-reproduced  at least one "null-result" source
+  4. unreplicated    anything else
+
+--online also looks up every DOI (api.crossref.org) and arXiv id
+(export.arxiv.org) and fails when a reference does not resolve, when a source
+marked independent shares an author with the claim paper, or when Crossref
+marks the claim paper retracted and the file lists no retraction. A title that
+differs from the registered one is a warning.
+
+Standard library only, Python 3.9+. Exit status 0 when every file passes.
+"""
+import difflib
+import json
+import math
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+DOI_RE = re.compile(r"^doi:10\.[0-9]{4,9}/[!-~]+$")
+ARXIV_RE = re.compile(r"^arxiv:([0-9]{4}\.[0-9]{4,5}|[a-z-]+(\.[A-Z]{2})?/[0-9]{7})$")
+FAMILIES = ("hydride", "cuprate", "other")
+STATUSES = ("retracted", "reproduced", "not-reproduced", "unreplicated")
+ROLES = ("claim", "replication", "null-result", "retraction", "comment")
+MEASUREMENTS = ("zero_resistance", "flux_expulsion", "heat_capacity")
+TOP_KEYS = ("id", "material", "family", "tc_k", "pressure_gpa", "year", "status", "summary",
+            "measurements", "sources")
+SOURCE_KEYS = ("role", "ref", "title", "year", "independent")
+SOURCE_OPTIONAL = ("note",)
+MAX_SOURCES = 50
+USER_AGENT = "room-temp-superconductor-ledger-check"
+
+
+class DuplicateKey(ValueError):
+    pass
+
+
+def no_duplicates(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise DuplicateKey("duplicate key %r" % k)
+        out[k] = v
+    return out
+
+
+def derive_status(sources):
+    roles = [s.get("role") for s in sources if isinstance(s, dict)]
+    if "retraction" in roles:
+        return "retracted"
+    independent = [s for s in sources if isinstance(s, dict) and s.get("role") == "replication"
+                   and s.get("independent") is True]
+    if len(independent) >= 2:
+        return "reproduced"
+    if "null-result" in roles:
+        return "not-reproduced"
+    return "unreplicated"
+
+
+def is_number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def is_int(x):
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def text_ok(x, maxlen):
+    if not isinstance(x, str) or not x.strip() or len(x) > maxlen:
+        return False
+    return not any(unicodedata.category(c) in ("Cc", "Cf", "Co", "Cs") for c in x)
+
+
+def check_keys(obj, required, optional, where, errs):
+    missing = [k for k in required if k not in obj]
+    unknown = [k for k in obj if k not in required and k not in optional]
+    if missing:
+        errs.append("%s: missing %s" % (where, ", ".join(missing)))
+    if unknown:
+        errs.append("%s: unknown key %s" % (where, ", ".join(sorted(unknown))))
+
+
+def check_claim(name, obj):
+    """Errors for one parsed claim file; name is the file name."""
+    errs = []
+    if not isinstance(obj, dict):
+        return ["%s: the file must hold one JSON object" % name]
+    check_keys(obj, TOP_KEYS, (), name, errs)
+    cid = obj.get("id")
+    if not isinstance(cid, str) or not ID_RE.match(cid) or len(cid) > 64:
+        errs.append("%s: id must be lowercase words joined by '-'" % name)
+    elif name != cid + ".json":
+        errs.append("%s: the file name must be the id plus .json (%s.json)" % (name, cid))
+    if not text_ok(obj.get("material"), 120):
+        errs.append("%s: material must be a short text" % name)
+    if obj.get("family") not in FAMILIES:
+        errs.append("%s: family must be one of %s" % (name, ", ".join(FAMILIES)))
+    tc = obj.get("tc_k")
+    if not is_number(tc) or not 0 < tc < 1000:
+        errs.append("%s: tc_k must be a number of kelvin between 0 and 1000" % name)
+    p = obj.get("pressure_gpa")
+    if not is_number(p) or not 0 <= p < 1000:
+        errs.append("%s: pressure_gpa must be a number of GPa from 0 (ambient) to 1000" % name)
+    year = obj.get("year")
+    if not is_int(year) or not 1900 <= year <= 2100:
+        errs.append("%s: year must be a whole year" % name)
+    if obj.get("status") not in STATUSES:
+        errs.append("%s: status must be one of %s" % (name, ", ".join(STATUSES)))
+    if not text_ok(obj.get("summary"), 600):
+        errs.append("%s: summary must be a text of at most 600 characters" % name)
+    m = obj.get("measurements")
+    if not isinstance(m, dict):
+        errs.append("%s: measurements must be an object" % name)
+    else:
+        check_keys(m, MEASUREMENTS, (), name + " measurements", errs)
+        for k in MEASUREMENTS:
+            if k in m and m[k] not in (True, False, None):
+                errs.append("%s: measurements.%s must be true, false or null" % (name, k))
+    sources = obj.get("sources")
+    if not isinstance(sources, list) or not sources or len(sources) > MAX_SOURCES:
+        errs.append("%s: sources must be a list of 1 to %d sources" % (name, MAX_SOURCES))
+        return errs
+    refs = []
+    for i, s in enumerate(sources):
+        where = "%s sources[%d]" % (name, i)
+        if not isinstance(s, dict):
+            errs.append("%s: must be an object" % where)
+            continue
+        check_keys(s, SOURCE_KEYS, SOURCE_OPTIONAL, where, errs)
+        if s.get("role") not in ROLES:
+            errs.append("%s: role must be one of %s" % (where, ", ".join(ROLES)))
+        ref = s.get("ref")
+        if not isinstance(ref, str) or not (DOI_RE.match(ref) or ARXIV_RE.match(ref)):
+            errs.append("%s: ref must be doi:10.NNNN/... or arxiv:NNNN.NNNNN" % where)
+        elif ref.lower() in refs:
+            errs.append("%s: %s is listed twice" % (where, ref))
+        else:
+            refs.append(ref.lower())
+        if not text_ok(s.get("title"), 400):
+            errs.append("%s: title must be the paper's title" % where)
+        if not is_int(s.get("year")) or not 1900 <= s.get("year") <= 2100:
+            errs.append("%s: year must be a whole year" % where)
+        if not isinstance(s.get("independent"), bool):
+            errs.append("%s: independent must be true or false" % where)
+        if s.get("role") == "claim" and s.get("independent") is True:
+            errs.append("%s: the claim paper cannot be independent of itself" % where)
+        if "note" in s and not text_ok(s["note"], 600):
+            errs.append("%s: note must be a text of at most 600 characters" % where)
+    claims = [s for s in sources if isinstance(s, dict) and s.get("role") == "claim"]
+    if len(claims) != 1:
+        errs.append("%s: exactly one source must have role claim (found %d)" % (name, len(claims)))
+    if obj.get("status") in STATUSES:
+        derived = derive_status(sources)
+        if derived != obj["status"]:
+            errs.append("%s: status is %r but its sources make it %r (see the status rules)"
+                        % (name, obj["status"], derived))
+    return errs
+
+
+def load(path):
+    with open(path, "rb") as f:
+        raw = f.read(1 << 20)
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+
+
+# --- online lookups -------------------------------------------------------------------------
+
+def http_get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read(4 << 20)
+
+
+def norm_title(t):
+    t = re.sub(r"<[^>]*>", "", t)
+    t = unicodedata.normalize("NFKD", t)
+    t = re.sub(r"^\s*(retracted article|retraction note)\s*:\s*", "", t, flags=re.I)
+    return re.sub(r"[^a-z0-9]", "", t.lower())
+
+
+def author_key(given, family):
+    g = unicodedata.normalize("NFKD", given or "").encode("ascii", "ignore").decode().strip()
+    f = unicodedata.normalize("NFKD", family or "").encode("ascii", "ignore").decode().strip()
+    return (g[:1].lower(), re.sub(r"[^a-z]", "", f.lower()))
+
+
+def crossref(doi):
+    d = json.loads(http_get("https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/")))
+    m = d["message"]
+    title = (m.get("title") or [""])[0]
+    authors = [author_key(a.get("given"), a.get("family")) for a in m.get("author") or []
+               if a.get("family")]
+    return title, authors
+
+
+def arxiv_batch(ids):
+    out = {}
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    for i in range(0, len(ids), 20):
+        chunk = ids[i:i + 20]
+        q = urllib.parse.urlencode({"id_list": ",".join(chunk), "max_results": str(len(chunk))})
+        root = ET.fromstring(http_get("https://export.arxiv.org/api/query?" + q))
+        for e in root.findall("a:entry", ns):
+            eid = re.sub(r"v[0-9]+$", "", (e.findtext("a:id", "", ns) or "").rsplit("/abs/", 1)[-1])
+            title = " ".join((e.findtext("a:title", "", ns) or "").split())
+            names = [" ".join((a.findtext("a:name", "", ns) or "").split()) for a in e.findall("a:author", ns)]
+            authors = [author_key(n.rsplit(" ", 1)[0] if " " in n else "", n.rsplit(" ", 1)[-1])
+                       for n in names if n]
+            if eid and title and title.lower() != "error":
+                out[eid] = (title, authors)
+        time.sleep(3)
+    return out
+
+
+def online_check(claims, gap=1.0):
+    """claims: {name: obj} of files that passed offline. Returns (errors, warnings)."""
+    errs, warns, cache = [], [], {}
+    arx = sorted({s["ref"][6:] for o in claims.values() for s in o["sources"] if s["ref"].startswith("arxiv:")})
+    try:
+        for k, v in arxiv_batch(arx).items():
+            cache["arxiv:" + k] = v
+    except Exception as e:  # network or parse failure: every arXiv ref below then fails to resolve
+        warns.append("arXiv lookup failed: %s" % type(e).__name__)
+    for o in claims.values():
+        for s in o["sources"]:
+            if s["ref"].startswith("doi:") and s["ref"] not in cache:
+                try:
+                    cache[s["ref"]] = crossref(s["ref"][4:])
+                except Exception as e:
+                    cache[s["ref"]] = e
+                time.sleep(gap)
+    for name, o in sorted(claims.items()):
+        claim_authors = set()
+        for s in o["sources"]:
+            got = cache.get(s["ref"])
+            if not isinstance(got, tuple):
+                errs.append("%s: %s does not resolve (%s)" % (name, s["ref"], type(got).__name__ if got else "not found"))
+                continue
+            title, authors = got
+            ratio = difflib.SequenceMatcher(None, norm_title(s["title"]), norm_title(title)).ratio()
+            if ratio < 0.85:
+                warns.append("%s: %s title differs from the registered one: %r" % (name, s["ref"], title[:160]))
+            if s["role"] == "claim":
+                claim_authors = set(authors)
+                if title.strip().lower().startswith("retracted article") and o["status"] != "retracted":
+                    errs.append("%s: Crossref marks %s retracted, but no source has role retraction" % (name, s["ref"]))
+        for s in o["sources"]:
+            got = cache.get(s["ref"])
+            if s["independent"] and isinstance(got, tuple):
+                shared = sorted(set(got[1]) & claim_authors)
+                if shared:
+                    errs.append("%s: %s is marked independent but shares authors with the claim paper: %s"
+                                % (name, s["ref"], ", ".join("%s. %s" % (g.upper(), f) for g, f in shared)))
+    return errs, warns
+
+
+def main(argv):
+    online = "--online" in argv
+    args = [a for a in argv if a != "--online"]
+    if any(a.startswith("-") for a in args) or len(args) > 1:
+        print("usage: ledger_check.py [--online] [DIR]", file=sys.stderr)
+        return 2
+    d = args[0] if args else "claims"
+    try:
+        names = sorted(os.listdir(d))
+    except OSError as e:
+        print("cannot list %s: %s" % (d, e), file=sys.stderr)
+        return 2
+    errs, good = [], {}
+    for n in names:
+        p = os.path.join(d, n)
+        if n.startswith(".") or not os.path.isfile(p):
+            continue
+        if not n.endswith(".json"):
+            errs.append("%s: only .json claim files belong in %s" % (n, d))
+            continue
+        try:
+            obj = load(p)
+        except (ValueError, UnicodeDecodeError) as e:
+            errs.append("%s: not valid JSON: %s" % (n, e))
+            continue
+        e = check_claim(n, obj)
+        errs += e
+        if not e:
+            good[n] = obj
+    warns = []
+    if online and good:
+        e, warns = online_check(good)
+        errs += e
+    for w in warns:
+        print("warning: " + w)
+    for e in errs:
+        print("error: " + e)
+    total = len([n for n in names if n.endswith(".json")])
+    print("%d claim files, %d errors%s" % (total, len(errs), " (online)" if online else ""))
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
