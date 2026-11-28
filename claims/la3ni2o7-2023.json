@@ -1,0 +1,24 @@
+{
+  "id": "la3ni2o7-2023",
+  "material": "La3Ni2O7 (bilayer nickelate)",
+  "family": "other",
+  "tc_k": 80,
+  "pressure_gpa": 14,
+  "year": 2023,
+  "status": "unreplicated",
+  "summary": "Resistance and susceptibility signatures of superconductivity near 80 K in a bilayer nickelate at about 14 GPa. The paper did not show zero resistance.",
+  "measurements": {
+    "zero_resistance": false,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1038/s41586-023-06408-7",
+      "title": "Signatures of superconductivity near 80 K in a nickelate under high pressure",
+      "year": 2023,
+      "independent": false
+    }
+  ]
+}

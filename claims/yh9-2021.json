@@ -1,0 +1,24 @@
+{
+  "id": "yh9-2021",
+  "material": "YH9 (yttrium hydride)",
+  "family": "hydride",
+  "tc_k": 243,
+  "pressure_gpa": 201,
+  "year": 2021,
+  "status": "unreplicated",
+  "summary": "A diamond-anvil-cell study of the yttrium-hydrogen system found superconductivity in YH9 up to about 243 K at 201 GPa, and in YH6 near 220 K at 183 GPa.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1038/s41467-021-25372-2",
+      "title": "Superconductivity up to 243 K in the yttrium-hydrogen system under high pressure",
+      "year": 2021,
+      "independent": false
+    }
+  ]
+}

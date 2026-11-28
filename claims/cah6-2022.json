@@ -1,0 +1,24 @@
+{
+  "id": "cah6-2022",
+  "material": "CaH6 (clathrate calcium hydride)",
+  "family": "hydride",
+  "tc_k": 215,
+  "pressure_gpa": 172,
+  "year": 2022,
+  "status": "unreplicated",
+  "summary": "Resistance measurements on laser-heated calcium superhydride showed a superconducting transition near 215 K at about 172 GPa.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1103/PhysRevLett.128.167001",
+      "title": "High-Temperature Superconducting Phase in Clathrate Calcium Hydride CaH6 up to 215 K at a Pressure of 172 GPa",
+      "year": 2022,
+      "independent": false
+    }
+  ]
+}

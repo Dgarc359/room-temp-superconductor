@@ -1,0 +1,40 @@
+{
+  "id": "lafeaso-2008",
+  "material": "LaFeAsO1-xFx (La[O1-xFx]FeAs)",
+  "family": "other",
+  "tc_k": 26,
+  "pressure_gpa": 0,
+  "year": 2008,
+  "status": "reproduced",
+  "summary": "The first iron-pnictide superconductor, an F-doped layered oxyarsenide with Tc near 26 K at ambient pressure. A high-pressure-synthesis sample from another group reached a higher Tc.",
+  "measurements": {
+    "zero_resistance": true,
+    "flux_expulsion": null,
+    "heat_capacity": null
+  },
+  "sources": [
+    {
+      "role": "claim",
+      "ref": "doi:10.1021/ja800073m",
+      "title": "Iron-Based Layered Superconductor La[O1-xFx]FeAs (x = 0.05-0.12) with Tc = 26 K",
+      "year": 2008,
+      "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "arxiv:0804.3725",
+      "title": "Superconductivity at 41.0 K in the F-doped LaFeAsO1-xFx",
+      "year": 2008,
+      "independent": true,
+      "note": "High-pressure synthesis of the same compound gave a higher onset Tc."
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1103/PhysRevB.77.174503",
+      "title": "Electronic correlations in the superconductor LaFeAsO0.89F0.11 with low carrier density",
+      "year": 2008,
+      "independent": true,
+      "note": "Another group's 11% F-doped sample showed a resistive onset at 28.2 K and bulk superconductivity in susceptibility."
+    }
+  ]
+}
