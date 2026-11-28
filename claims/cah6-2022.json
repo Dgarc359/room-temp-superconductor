@@ -19,6 +19,14 @@
       "title": "High-Temperature Superconducting Phase in Clathrate Calcium Hydride CaH6 up to 215 K at a Pressure of 172 GPa",
       "year": 2022,
       "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1038/s41467-022-30454-w",
+      "title": "Superconductivity above 200 K discovered in superhydrides of calcium",
+      "year": 2022,
+      "independent": true,
+      "note": "A separate group reported a transition above 210 K at 160-190 GPa in calcium superhydride."
     }
   ]
 }

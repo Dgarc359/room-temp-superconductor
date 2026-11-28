@@ -191,10 +191,35 @@ def norm_title(t):
     return re.sub(r"[^a-z0-9]", "", t.lower())
 
 
+def ascii_lower(s):
+    return unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+
+
 def author_key(given, family):
-    g = unicodedata.normalize("NFKD", given or "").encode("ascii", "ignore").decode().strip()
-    f = unicodedata.normalize("NFKD", family or "").encode("ascii", "ignore").decode().strip()
-    return (g[:1].lower(), re.sub(r"[^a-z]", "", f.lower()))
+    """(first given name, family name), letters only. The first given name is
+    one letter when the record gives only an initial ("H." or "J.-F.")."""
+    parts = [re.sub(r"[^a-z]", "", p) for p in re.split(r"[\s.]+", ascii_lower(given))]
+    first = next((p for p in parts if p), "")
+    return (first, re.sub(r"[^a-z]", "", ascii_lower(family)))
+
+
+def same_author(a, b):
+    """Whether two author keys may be one person. Full first names must match
+    (Hanyu Liu and Haozhe Liu are two people); an initial or a missing first
+    name matches any first name it fits, so the check errs toward overlap."""
+    (fa, la), (fb, lb) = a, b
+    if la != lb:
+        return False
+    if not fa or not fb:
+        return True
+    if len(fa) == 1 or len(fb) == 1:
+        return fa[0] == fb[0]
+    return fa == fb
+
+
+def author_name(key):
+    first, family = key
+    return "%s %s" % (first.upper() + "." if len(first) == 1 else first.capitalize(), family.capitalize())
 
 
 def crossref(doi):
@@ -260,10 +285,10 @@ def online_check(claims, gap=1.0):
         for s in o["sources"]:
             got = cache.get(s["ref"])
             if s["independent"] and isinstance(got, tuple):
-                shared = sorted(set(got[1]) & claim_authors)
+                shared = sorted({b for b in got[1] for a in claim_authors if same_author(a, b)})
                 if shared:
                     errs.append("%s: %s is marked independent but shares authors with the claim paper: %s"
-                                % (name, s["ref"], ", ".join("%s. %s" % (g.upper(), f) for g, f in shared)))
+                                % (name, s["ref"], ", ".join(author_name(k) for k in shared)))
     return errs, warns
 
 
