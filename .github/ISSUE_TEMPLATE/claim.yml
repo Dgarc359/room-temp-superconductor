@@ -1,0 +1,38 @@
+name: Propose a claim or source
+description: Suggest a superconductivity claim, or a replication, null result or retraction for one already in the ledger.
+title: "Claim: "
+labels: ["claim"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every entry needs a DOI or arXiv id. You can also open a pull request directly; CONTRIBUTING.md has the file format.
+  - type: input
+    id: material
+    attributes:
+      label: Material
+      description: As the claim paper names it.
+    validations:
+      required: true
+  - type: input
+    id: claim_ref
+    attributes:
+      label: Claim paper
+      description: "doi:10.xxxx/... or arxiv:NNNN.NNNNN"
+    validations:
+      required: true
+  - type: input
+    id: tc
+    attributes:
+      label: Reported Tc and pressure
+      description: "For example: 250 K at 170 GPa, or 39 K at ambient pressure."
+  - type: textarea
+    id: sources
+    attributes:
+      label: Other sources
+      description: One per line, with its role (replication, null-result, retraction or comment) and its DOI or arXiv id.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything a reviewer should know. Write in your own words; please don't paste text from papers.
