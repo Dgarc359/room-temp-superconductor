@@ -1,0 +1,140 @@
+# The Lean problem bank (docs/specs/lean-problems.md, section 7).
+#
+# Job `text` runs the text checks of tools/lean_bank.py; on a pull request it
+# also checks that frozen files are untouched. Job `lean` builds the problems
+# and has `lake comparator` judge each changed solution (every solution on
+# main). It skips itself while lean/lakefile.toml does not exist.
+#
+# Locked down: the job token can only read, no secrets are used, checkout is
+# pinned to a full commit and keeps no credentials. pull_request (never
+# pull_request_target) runs a fork's PR without access to this repo's secrets
+# or a write token. Nothing from the event is interpolated into a script:
+# values reach the run step through env.
+name: lean
+
+on:
+  pull_request:
+    paths: ["lean/**", "tools/lean_bank.py", ".github/workflows/lean.yml"]
+  push:
+    branches: [main]
+    paths: ["lean/**", "tools/lean_bank.py", ".github/workflows/lean.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  text:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate the bank
+        run: python3 -I tools/lean_bank.py .
+      - name: Frozen files are unchanged
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 -I tools/lean_bank.py --frozen "$BASE_SHA" .
+
+  lean:
+    needs: text
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Is there a Lean project yet
+        id: project
+        run: |
+          set -euo pipefail
+          if [ -f lean/lakefile.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "lean/lakefile.toml does not exist: nothing to build or judge."
+          fi
+
+      - name: Install elan (pinned release, checksum verified)
+        if: steps.project.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o elan.tar.gz \
+            https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  elan.tar.gz" | sha256sum -c -
+          tar -xzf elan.tar.gz elan-init
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Install bubblewrap
+        if: steps.project.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          # Ubuntu 24.04 blocks unprivileged user namespaces by default, and
+          # `lake comparator` sandboxes the build with bwrap, which needs them.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Fetch the Mathlib cache and build
+        if: steps.project.outputs.present == 'true'
+        working-directory: lean
+        run: |
+          set -euo pipefail
+          lake exe cache get
+          lake build Rtsc Problems
+
+      - name: Judge solutions
+        if: steps.project.outputs.present == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          names=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mapfile -t names < <(python3 -I tools/lean_bank.py --changed-solutions "$BASE_SHA" .)
+          else
+            for f in lean/Solutions/*.lean; do
+              [ -e "$f" ] || continue
+              b="${f##*/}"
+              names+=("${b%.lean}")
+            done
+          fi
+          if [ "${#names[@]}" -eq 0 ]; then
+            echo "No solutions to judge."
+            exit 0
+          fi
+          rejected=0
+          summary=()
+          for name in "${names[@]}"; do
+            id="${name:0:3}"
+            config="$RUNNER_TEMP/$name.json"
+            python3 -I tools/lean_bank.py --comparator-config "$id" . > "$config"
+            args=(--config "$config")
+            if [ -f "lean/exports/$name.ndjson.gz" ]; then
+              gunzip -c "lean/exports/$name.ndjson.gz" > "$RUNNER_TEMP/$name.ndjson"
+              args+=(--solution-from-export "$RUNNER_TEMP/$name.ndjson")
+            fi
+            code=0
+            (cd lean && lake comparator "${args[@]}") || code=$?
+            if [ "$code" -eq 0 ]; then
+              summary+=("$name: accepted")
+            else
+              summary+=("$name: rejected (exit code $code)")
+              rejected=1
+            fi
+          done
+          printf '%s\n' "${summary[@]}"
+          exit "$rejected"
