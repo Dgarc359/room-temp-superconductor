@@ -17,12 +17,12 @@ This file is frozen once merged (`docs/specs/lean-problems.md`, section 4.3).
 
 namespace Rtsc
 
-/-- The exponent `1.04 (1 + λ) / (λ − μ* (1 + 0.62 λ))` of McMillan's formula. -/
+/-- The exponent `1.04 (1 + λ) / (λ - μ* (1 + 0.62 λ))` of McMillan's formula. -/
 noncomputable def allenDynesExponent (lam mu : ℝ) : ℝ :=
   1.04 * (1 + lam) / (lam - mu * (1 + 0.62 * lam))
 
-/-- `Tc = (ω_log / 1.2) exp(−1.04 (1 + λ) / (λ − μ* (1 + 0.62 λ)))`. It is meaningful when the
-denominator `λ − μ* (1 + 0.62 λ)` is positive. -/
+/-- `Tc = (ω_log / 1.2) exp(-1.04 (1 + λ) / (λ - μ* (1 + 0.62 λ)))`. It is meaningful when the
+denominator `λ - μ* (1 + 0.62 λ)` is positive. -/
 noncomputable def allenDynesTc (ω lam mu : ℝ) : ℝ :=
   ω / 1.2 * Real.exp (-allenDynesExponent lam mu)
 

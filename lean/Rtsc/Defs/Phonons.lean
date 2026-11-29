@@ -45,12 +45,12 @@ noncomputable def diatomicD (m₁ m₂ K₁ K₂ a q : ℝ) : Matrix (Fin 2) (Fi
 noncomputable def diatomicTrace (m₁ m₂ K₁ K₂ : ℝ) : ℝ :=
   (K₁ + K₂) * (1 / m₁ + 1 / m₂)
 
-/-- The discriminant `T² − 16 K₁ K₂ sin²(q a / 2) / (m₁ m₂)` of the characteristic polynomial
+/-- The discriminant `T² - 16 K₁ K₂ sin²(q a / 2) / (m₁ m₂)` of the characteristic polynomial
 of `D(q)`; `4 K₁ K₂ sin²(q a / 2) / (m₁ m₂)` is its determinant. -/
 noncomputable def diatomicDisc (m₁ m₂ K₁ K₂ a q : ℝ) : ℝ :=
   diatomicTrace m₁ m₂ K₁ K₂ ^ 2 - 16 * K₁ * K₂ * Real.sin (q * a / 2) ^ 2 / (m₁ * m₂)
 
-/-- The acoustic branch `ω²(q) = (T − √disc) / 2`. -/
+/-- The acoustic branch `ω²(q) = (T - √disc) / 2`. -/
 noncomputable def diatomicAcoustic (m₁ m₂ K₁ K₂ a q : ℝ) : ℝ :=
   (diatomicTrace m₁ m₂ K₁ K₂ - Real.sqrt (diatomicDisc m₁ m₂ K₁ K₂ a q)) / 2
 
@@ -58,14 +58,14 @@ noncomputable def diatomicAcoustic (m₁ m₂ K₁ K₂ a q : ℝ) : ℝ :=
 noncomputable def diatomicOptical (m₁ m₂ K₁ K₂ a q : ℝ) : ℝ :=
   (diatomicTrace m₁ m₂ K₁ K₂ + Real.sqrt (diatomicDisc m₁ m₂ K₁ K₂ a q)) / 2
 
-/-- The displacement pattern `e_i − e_j`: a spring between atoms `i` and `j` with constant `K`
+/-- The displacement pattern `e_i - e_j`: a spring between atoms `i` and `j` with constant `K`
 has energy `½ K (bond i j ⬝ᵥ u)²` and Hessian `K (bond i j) (bond i j)ᵀ`. -/
 noncomputable def bond {ι : Type*} [DecidableEq ι] (i j : ι) : ι → ℝ :=
   Pi.single i 1 - Pi.single j 1
 
 /-- The force constants (the Hessian of the spring energy) of a periodic supercell of `N` cells
 of the diatomic chain. Atom `(l, j)` is site `j` of cell `l`, and the energy is
-`E(u) = Σ_l ½ K₁ (u(l,1) − u(l,0))² + ½ K₂ (u(l+1,0) − u(l,1))²`. -/
+`E(u) = Σ_l ½ K₁ (u(l,1) - u(l,0))² + ½ K₂ (u(l+1,0) - u(l,1))²`. -/
 noncomputable def diatomicPhi (K₁ K₂ : ℝ) (N : ℕ) [NeZero N] :
     Matrix (ZMod N × Fin 2) (ZMod N × Fin 2) ℝ :=
   ∑ l : ZMod N,
@@ -85,7 +85,7 @@ structure Spring (s : ℕ) where
   /-- The spring constant. -/
   k : ℚ
 
-/-- The Bloch vector `e_i − e^{−i q l} e_j` of a spring at wavevector `q`. -/
+/-- The Bloch vector `e_i - e^{-i q l} e_j` of a spring at wavevector `q`. -/
 noncomputable def Spring.blochVector {s : ℕ} (sp : Spring s) (q : ℝ) : Fin s → ℂ :=
   Pi.single sp.i 1 - Complex.exp (-((q * sp.l : ℝ) : ℂ) * Complex.I) • Pi.single sp.j 1
 

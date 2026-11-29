@@ -11,8 +11,8 @@ import Rtsc.Defs.Phonons
 # C03. A two-site chain with three negative springs is stable
 
 Two sites per cell and eight springs out to the second cell; three are negative. The Bloch
-matrix is positive semidefinite at every `q`: its trace is positive on `[−1, 1]` as a polynomial
-in `cos q`, and its determinant is `(1 − cos q) p(cos q)` with `p` positive there, its minimum
+matrix is positive semidefinite at every `q`: its trace is positive on `[-1, 1]` as a polynomial
+in `cos q`, and its determinant is `(1 - cos q) p(cos q)` with `p` positive there, its minimum
 about `10⁻⁴` of its scale. Checked exactly with Sturm sequences over the rationals. A proof is a
 matrix positivity certificate, a step up from C02.
 -/

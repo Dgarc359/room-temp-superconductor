@@ -10,8 +10,8 @@ import Rtsc.Defs.Tc
 /-!
 # A10. The Allen-Dynes Tc rises with λ and falls with μ*
 
-Where the denominator `λ − μ* (1 + 0.62 λ)` is positive, `Tc` is strictly increasing in `λ` and
-strictly decreasing in `μ*`. The derivatives of the exponent are `−1.04 (1 + 0.38 μ*) / d²` and
+Where the denominator `λ - μ* (1 + 0.62 λ)` is positive, `Tc` is strictly increasing in `λ` and
+strictly decreasing in `μ*`. The derivatives of the exponent are `-1.04 (1 + 0.38 μ*) / d²` and
 `1.04 (1 + λ)(1 + 0.62 λ) / d²`, `d` the denominator (checked numerically).
 -/
 

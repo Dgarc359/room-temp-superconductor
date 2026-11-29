@@ -11,7 +11,9 @@ It prints one `PASS <name>` or `FAIL <name>: <detail>` line per check and exits 
 
 * C02, C03: the spring lists are parsed out of the problem files and decided exactly (rational
   arithmetic, Sturm sequences) to be positive semidefinite at every wavevector.
-* C01, C04: the BCS constants, by arithmetic and by quadrature plus bisection.
+* C01, C04: the BCS constants, certified with rational enclosures of π, γ and logarithms,
+  with the bounds read from the problem files; C04 is also solved by quadrature plus
+  bisection, as a check of the identity its certified bound relies on.
 * A01-A05, B01, B02: the diatomic chain's dynamical matrix, including supercells of N = 1..6
   cells against the cyclic Jacobi eigenvalues of the real mass-weighted force-constant matrix.
 * A10-A13, B05: Allen-Dynes monotonicity and saturation, omega moments, the gap integral.
@@ -317,6 +319,112 @@ def close(x, y, rtol=1e-8, atol=1e-12):
     return abs(x - y) <= atol + rtol * max(abs(x), abs(y))
 
 
+# ---------------------------------------------------------------- certified enclosures
+# An enclosure is a pair (lo, hi) of Fractions with lo <= x <= hi. Results are rounded
+# outward onto the grid 2^-PREC, which keeps denominators small and every bound valid.
+PREC = 160
+_TOL = F(1, 2 ** PREC)
+
+
+def _down(x):
+    return F(math.floor(x * 2 ** PREC), 2 ** PREC)
+
+
+def _up(x):
+    return F(math.ceil(x * 2 ** PREC), 2 ** PREC)
+
+
+def atanh_enclosure(y):
+    """atanh(y) = sum y^(2k+1)/(2k+1) for a rational 0 <= y <= 1/2. Every term is positive,
+    and once the next term is y^(2k+1)/(2k+1) the rest sum to at most that over (1 - y²)."""
+    assert 0 <= y <= F(1, 2), y
+    s, term, k = F(0), F(y), 0
+    while True:
+        s += term / (2 * k + 1)
+        k += 1
+        term *= y * y
+        tail = term / ((2 * k + 1) * (1 - y * y))
+        if tail < _TOL:
+            return _down(s), _up(s + tail)
+
+
+def ln_enclosure(r):
+    """ln r for a rational r > 0: write r = 2^k u with 1 <= u < 2, then
+    ln r = 2 atanh((u - 1)/(u + 1)) + 2k atanh(1/3), since ln 2 = 2 atanh(1/3)."""
+    r = F(r)
+    assert r > 0, r
+    k = 0
+    while r >= 2:
+        r /= 2
+        k += 1
+    while r < 1:
+        r *= 2
+        k -= 1
+    ulo, uhi = atanh_enclosure((r - 1) / (r + 1))
+    tlo, thi = atanh_enclosure(F(1, 3))
+    if k >= 0:
+        return _down(2 * ulo + 2 * k * tlo), _up(2 * uhi + 2 * k * thi)
+    return _down(2 * ulo + 2 * k * thi), _up(2 * uhi + 2 * k * tlo)
+
+
+def exp_enclosure(x):
+    """e^x for a rational x with |x| <= 8. For x >= 0 the Taylor partial sums rise to e^x, and
+    after the term x^n/n! the rest sum to at most x^(n+1)/(n+1)! / (1 - x/(n+2)) once
+    n + 2 > x. For x < 0, e^x = 1 / e^(-x)."""
+    x = F(x)
+    assert abs(x) <= 8, x
+    if x < 0:
+        lo, hi = exp_enclosure(-x)
+        return _down(1 / hi), _up(1 / lo)
+    s, term, n = F(1), F(1), 0
+    while True:
+        n += 1
+        term = term * x / n
+        s += term
+        if n + 2 > 2 * x:
+            tail = term * x / (n + 1) / (1 - x / (n + 2))
+            if tail < _TOL:
+                return _down(s), _up(s + tail)
+
+
+def atan_enclosure(y):
+    """atan(y) = sum (-1)^k y^(2k+1)/(2k+1) for a rational 0 < y < 1: the terms alternate and
+    shrink, so the value lies between any two consecutive partial sums."""
+    s, term, k = F(0), F(y), 0
+    while True:
+        s += (-1) ** k * term / (2 * k + 1)
+        k += 1
+        term *= y * y
+        nxt = term / (2 * k + 1)
+        if nxt < _TOL:
+            t = s + (-1) ** k * nxt
+            return _down(min(s, t)), _up(max(s, t))
+
+
+def pi_enclosure():
+    """π = 16 atan(1/5) - 4 atan(1/239) (Machin)."""
+    alo, ahi = atan_enclosure(F(1, 5))
+    blo, bhi = atan_enclosure(F(1, 239))
+    return _down(16 * alo - 4 * bhi), _up(16 * ahi - 4 * blo)
+
+
+GAMMA_N = 1024
+
+
+def gamma_enclosure(n=GAMMA_N):
+    """The Euler-Mascheroni constant γ, from 1/(2(n+1)) < H_n - ln n - γ < 1/(2n).
+
+    Proof of the bounds: d_n = H_n - ln n - γ decreases to 0, and
+    d_m - d_(m+1) = ln(1 + 1/m) - 1/(m+1) = ∫_m^(m+1) dx/x - 1/(m+1). The function 1/x is
+    convex, so that integral lies strictly between the midpoint value 1/(m + 1/2) and the
+    trapezoid value (1/m + 1/(m+1))/2. Hence 1/(2(m+1)(m+2)) < 1/(2(m+1/2)(m+1))
+    < d_m - d_(m+1) < 1/(2m(m+1)), and summing over m >= n telescopes to the bounds.
+    """
+    h = sum(F(1, k) for k in range(1, n + 1))
+    llo, lhi = ln_enclosure(n)
+    return _down(h - lhi - F(1, 2 * n)), _up(h - llo - F(1, 2 * (n + 1)))
+
+
 # ---------------------------------------------------------------- the checks
 def lean_path(root, name):
     return os.path.join(root, "lean", "Problems", name)
@@ -330,11 +438,102 @@ def check_c03(root):
     return exact_check_file(lean_path(root, "C03DiatomicCompetingSprings.lean"))
 
 
+def read_problem(root, name):
+    path = lean_path(root, name)
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+_DEC = r"(\d+(?:\.\d+)?)"
+_RATIO = r"2\s*\*\s*Real\.pi\s*/\s*Real\.exp\s+Real\.eulerMascheroniConstant"
+_C01_LO = re.compile(_DEC + r"\s*<\s*" + _RATIO)
+_C01_HI = re.compile(_RATIO + r"\s*<\s*" + _DEC)
+_C04_EQ = re.compile(r"\(\s*h\s*:\s*(\d+)\s*/\s*(\d+)\s*\*\s*tcIntegral\s+" + _DEC + r"\s+T\s*=\s*1\s*\)")
+_C04_BOUNDS = re.compile(_DEC + r"\s*<\s*T\s*∧\s*T\s*<\s*" + _DEC)
+
+
+def c01_bounds(text):
+    """(lo, hi) as Fractions from C01's statement `lo < 2π/e^γ ∧ 2π/e^γ < hi`, or None."""
+    body = text[text.find("theorem"):]
+    a, b = _C01_LO.search(body), _C01_HI.search(body)
+    return (F(a.group(1)), F(b.group(1))) if a and b else None
+
+
+def c04_data(text):
+    """(g, omega_D, lo, hi) as Fractions from C04's statement, or None."""
+    body = text[text.find("theorem"):]
+    e, b = _C04_EQ.search(body), _C04_BOUNDS.search(body)
+    if not (e and b):
+        return None
+    return F(int(e.group(1)), int(e.group(2))), F(e.group(3)), F(b.group(1)), F(b.group(2))
+
+
+def ratio_enclosure():
+    """A certified enclosure of 2π / e^γ."""
+    plo, phi = pi_enclosure()
+    glo, ghi = gamma_enclosure()
+    elo, _ = exp_enclosure(-ghi)
+    _, ehi = exp_enclosure(-glo)
+    return _down(2 * plo * elo), _up(2 * phi * ehi)
+
+
 def check_c01(root):
-    # Euler-Mascheroni constant, 26 digits (OEIS A001620).
-    gamma = 0.57721566490153286060651209
-    r = 2 * math.pi / math.exp(gamma)
-    return (3.527 < r < 3.529), "2 pi / e^gamma = %.10f" % r
+    text = read_problem(root, "C01BcsRatioDigits.lean")
+    if text is None:
+        return False, "missing C01BcsRatioDigits.lean"
+    bounds = c01_bounds(text)
+    if bounds is None:
+        return False, "could not read the bounds from C01's statement"
+    lo, hi = bounds
+    rlo, rhi = ratio_enclosure()
+    detail = "%s < 2 pi / e^gamma in [%.10f, %.10f] < %s, certified" % (
+        lo, float(rlo), float(rhi), hi)
+    return (lo < rlo and rhi < hi), detail
+
+
+def tc_integral_enclosure(X):
+    """A certified enclosure of F(X) = ∫₀^X tanh(x)/x dx for a rational X >= 1.
+
+    Integrating by parts, F(X) = tanh(X) ln X - ∫₀^X ln x sech²x dx. The full integral
+    ∫₀^∞ ln x sech²x dx = ln(π/4) - γ is the standard one behind the BCS constant 2e^γ/π (the
+    quadrature check C04-quadrature confirms it numerically). So F(X) = ln X + ln(4/π) + γ + δ
+    with δ = ∫_X^∞ ln x sech²x dx - (1 - tanh X) ln X. For X >= 1, sech²x <= 4e^(-2x),
+    ln x <= x and 1 - tanh X <= 2e^(-2X) give |δ| <= e^(-2X) (2X + 1 + 2 ln X). Since e > 2
+    and ln X <= X, that is at most 2^(-floor(2X)) (4X + 1).
+    """
+    assert X >= 1, X
+    xlo, xhi = ln_enclosure(X)
+    plo, phi = pi_enclosure()
+    glo, ghi = gamma_enclosure()
+    # ln(4/π) is decreasing in π.
+    k_lo = ln_enclosure(_down(4 / phi))[0] + glo
+    k_hi = ln_enclosure(_up(4 / plo))[1] + ghi
+    eta = F(4 * X + 1, 2 ** math.floor(2 * X))
+    return _down(xlo + k_lo - eta), _up(xhi + k_hi + eta)
+
+
+def check_c04(root):
+    """Certified: g · tcIntegral ω_D T = 1 has its solution T strictly inside (lo, hi).
+
+    tcIntegral ω_D T = F(ω_D / 2T), and F increases strictly (its integrand is positive), so
+    T > lo exactly when F(ω_D / 2lo) > 1/g, and T < hi exactly when F(ω_D / 2hi) < 1/g.
+    """
+    text = read_problem(root, "C04BcsTcNumber.lean")
+    if text is None:
+        return False, "missing C04BcsTcNumber.lean"
+    data = c04_data(text)
+    if data is None:
+        return False, "could not read g, omega_D and the bounds from C04's statement"
+    g, wd, lo, hi = data
+    target = 1 / g
+    _, f_at_hi = tc_integral_enclosure(wd / (2 * hi))
+    f_at_lo, _ = tc_integral_enclosure(wd / (2 * lo))
+    ok = f_at_hi < target < f_at_lo
+    detail = "g = %s: F(w/2hi) <= %.3e below 1/g and F(w/2lo) >= %.3e above, certified" % (
+        g, float(target - f_at_hi), float(f_at_lo - target))
+    return ok, detail
 
 
 def tanh_over_x(x):
@@ -349,8 +548,15 @@ def simpson(f, a, b, n):
     return s * h / 3
 
 
-def check_c04(root):
-    gamma = 0.57721566490153286060651209  # OEIS A001620
+def check_c04_quadrature(root):
+    """Independent of the identity check_c04 relies on: solve F(X) = 1/g by Simpson quadrature
+    and bisection, and compare with the weak-coupling formula (2e^γ/π) ω_D e^(-1/g)."""
+    text = read_problem(root, "C04BcsTcNumber.lean")
+    data = c04_data(text) if text else None
+    if data is None:
+        return False, "could not read C04's statement"
+    g, wd, blo, bhi = (float(v) for v in data)
+    gamma = 0.57721566490153286060651209  # the Euler-Mascheroni constant, OEIS A001620
 
     def panels(X):
         return 2 * int(math.ceil(200 * X))  # step h = 1/400
@@ -358,26 +564,26 @@ def check_c04(root):
     def integral(X):
         return simpson(tanh_over_x, 0.0, X, panels(X))
 
-    lo, hi = 1.0, 100.0
+    lo, hi = 1.0, 1000.0
     for _ in range(80):
         mid = (lo + hi) / 2
-        if integral(mid) < 4.0:
+        if integral(mid) < 1 / g:
             lo = mid
         else:
             hi = mid
     X = (lo + hi) / 2
-    T = 1 / (2 * X)
+    T = wd / (2 * X)
     fine = simpson(tanh_over_x, 0.0, X, 2 * panels(X))
     if abs(fine - integral(X)) > 1e-12:
         return False, "quadrature not converged: halving the step changes it by %.2e" % abs(
             fine - integral(X))
-    asym = 2 * math.exp(gamma) / math.pi * math.exp(-4)
+    asym = 2 * math.exp(gamma) / math.pi * wd * math.exp(-1 / g)
     rel = abs(T / asym - 1)
-    if not 0.02076 < T < 0.02078:
-        return False, "T = %.10f outside (0.02076, 0.02078)" % T
+    if not blo < T < bhi:
+        return False, "T = %.10f outside (%s, %s)" % (T, blo, bhi)
     if rel > 1e-9:
-        return False, "asymptotic formula differs by relative %.2e" % rel
-    return True, "T = %.10f, asymptotic relative difference %.1e" % (T, rel)
+        return False, "weak-coupling formula differs by relative %.2e" % rel
+    return True, "T = %.10f, weak-coupling formula agrees to relative %.1e" % (T, rel)
 
 
 def check_diatomic(root):
@@ -486,6 +692,7 @@ CHECKS = [
     ("C02", check_c02),
     ("C03", check_c03),
     ("C04", check_c04),
+    ("C04-quadrature", check_c04_quadrature),
     ("A01-A05,B02", check_diatomic),
     ("B01", check_b01),
     ("A10,A11", check_a10_a11),

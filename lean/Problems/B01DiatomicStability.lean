@@ -11,8 +11,9 @@ import Rtsc.Defs.Phonons
 # B01. The diatomic chain is stable exactly when both springs are nonnegative
 
 With positive masses and `a ≠ 0`, `D(q)` is positive semidefinite at every `q` exactly when
-`K₁ ≥ 0` and `K₂ ≥ 0`. A negative spring gives an imaginary mode, worst at the zone boundary
-`q = π / a`: the third experiment of `docs/learn/diatomic_chain.py`.
+`K₁ ≥ 0` and `K₂ ≥ 0`. A negative spring gives an imaginary mode. With exactly one negative
+spring it is worst at the zone boundary `q = π / a`, as in the third experiment of
+`docs/learn/diatomic_chain.py`; with both negative it is worst at `q = 0`.
 -/
 
 open Rtsc Matrix

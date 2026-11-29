@@ -10,7 +10,7 @@ import Rtsc.Defs.Phonons
 /-!
 # A04. The closed-form phonon branches are real: the discriminant is nonnegative
 
-For any real springs, including negative ones, the discriminant `T² − 16 K₁ K₂ sin²(q a / 2) /
+For any real springs, including negative ones, the discriminant `T² - 16 K₁ K₂ sin²(q a / 2) /
 (m₁ m₂)` is nonnegative, so the two branches `ω²` are real numbers. (A negative `ω²` is an
 imaginary frequency, which is still a real `ω²`.)
 -/

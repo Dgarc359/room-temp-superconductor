@@ -34,7 +34,7 @@ has been checked. The tier C problems are prototypes of the certificate that wil
 | A08 | A | open | [Springs with nonnegative constants give a stable crystal](Problems/A08PositiveSprings.lean) |
 | A09 | A | open | [A supporting hyperplane puts a phase on the convex hull](Problems/A09HullCertificate.lean) |
 | A10 | A | open | [The Allen-Dynes Tc rises with λ and falls with μ*](Problems/A10AllenDynesMonotone.lean) |
-| A11 | A | open | [The Allen-Dynes Tc stays below (ω_log / 1.2) exp(−1.04 / (1 − 0.62 μ*))](Problems/A11AllenDynesSaturation.lean) |
+| A11 | A | open | [The Allen-Dynes Tc stays below (ω_log / 1.2) exp(-1.04 / (1 - 0.62 μ*))](Problems/A11AllenDynesSaturation.lean) |
 | A12 | A | open | [ω_log lies within the support of α²F](Problems/A12OmegaLogBounds.lean) |
 | A13 | A | open | [The zero-temperature BCS gap is ω_D / sinh(1/g)](Problems/A13ZeroTemperatureGap.lean) |
 | B01 | B | open | [The diatomic chain is stable exactly when both springs are nonnegative](Problems/B01DiatomicStability.lean) |
@@ -47,8 +47,8 @@ has been checked. The tier C problems are prototypes of the certificate that wil
 | C01 | C | open | [The weak-coupling BCS ratio 2π/e^γ lies between 3.527 and 3.529](Problems/C01BcsRatioDigits.lean) |
 | C02 | C | open | [A monatomic chain with competing springs out to sixth neighbours is stable](Problems/C02CompetingSprings.lean) |
 | C03 | C | open | [A two-site chain with three negative springs is stable](Problems/C03DiatomicCompetingSprings.lean) |
-| C04 | C | open | [With coupling g = 1/4, the BCS Tc is 0.02077 ω_D to four digits](Problems/C04BcsTcNumber.lean) |
-| D01 | D | open | [Weak-coupling BCS: Tc ≈ 1.13 ω_D e^{−1/g} and 2Δ₀/Tc → 3.53](Problems/D01WeakCouplingBcs.lean) |
+| C04 | C | open | [With coupling g = 1/4, the BCS Tc is 0.02077 ω_D to four significant figures](Problems/C04BcsTcNumber.lean) |
+| D01 | D | open | [Weak-coupling BCS: Tc ≈ 1.13 ω_D e^{-1/g} and 2Δ₀/Tc → 3.53](Problems/D01WeakCouplingBcs.lean) |
 <!-- problems:end -->
 
 The table is generated: after adding a solution, run `python3 tools/lean_bank.py --table` from

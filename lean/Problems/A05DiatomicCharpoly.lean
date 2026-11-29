@@ -10,7 +10,7 @@ import Rtsc.Defs.Phonons
 /-!
 # A05. The eigenvalues of D(q) are the closed-form acoustic and optical branches
 
-The characteristic polynomial of `D(q)` factors as `(X − ω²_ac(q)) (X − ω²_op(q))` with the
+The characteristic polynomial of `D(q)` factors as `(X - ω²_ac(q)) (X - ω²_op(q))` with the
 closed-form branches `(T ∓ √disc) / 2`. This is the formula that `docs/learn/diatomic_chain.py`
 checks numerically at every `q`.
 -/

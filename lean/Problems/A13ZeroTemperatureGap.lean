@@ -11,7 +11,7 @@ import Rtsc.Defs.BCS
 # A13. The zero-temperature BCS gap is ω_D / sinh(1/g)
 
 At `T = 0` the gap integral is `arsinh(ω_D / Δ)`, so the gap equation `g · ∫ = 1` has exactly
-one positive solution, `Δ₀ = ω_D / sinh(1/g) ≈ 2 ω_D e^{−1/g}` for small `g`.
+one positive solution, `Δ₀ = ω_D / sinh(1/g) ≈ 2 ω_D e^{-1/g}` for small `g`.
 -/
 
 open Rtsc
