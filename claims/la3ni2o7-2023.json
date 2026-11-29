@@ -3,15 +3,15 @@
   "material": "La3Ni2O7 (bilayer nickelate)",
   "family": "nickelate",
   "tc_k": 80,
-  "tc_definition": null,
+  "tc_definition": "onset",
   "pressure_gpa": 14,
   "year": 2023,
-  "status": "unreplicated",
-  "summary": "Resistance and susceptibility signatures of superconductivity near 80 K in a bilayer nickelate at about 14 GPa. The paper did not show zero resistance.",
+  "status": "reproduced",
+  "summary": "Resistance and susceptibility signatures of superconductivity near 80 K in a bilayer nickelate at about 14 GPa, taken as onset Tc. The paper did not show zero resistance. Groups with no shared authors have since reported superconductivity under pressure in other La3Ni2O7 samples, with zero resistance in later work.",
   "measurements": {
     "zero_resistance": false,
-    "flux_expulsion": null,
-    "heat_capacity": null
+    "flux_expulsion": false,
+    "heat_capacity": false
   },
   "sources": [
     {
@@ -20,6 +20,22 @@
       "title": "Signatures of superconductivity near 80 K in a nickelate under high pressure",
       "year": 2023,
       "independent": false
+    },
+    {
+      "role": "replication",
+      "ref": "doi:10.1016/j.jmst.2023.11.011",
+      "title": "Effects of Pressure and Doping on Ruddlesden-Popper phases Lan+1NinO3n+1",
+      "year": 2024,
+      "independent": true,
+      "note": "Polycrystalline La3Ni2O7, a new sample form, from a group with no shared authors: resistance drop with Tc up to 86 K near 29 GPa; the paper says zero resistance was not reached."
+    },
+    {
+      "role": "replication",
+      "ref": "arxiv:2501.14202",
+      "title": "Prerequisite of superconductivity: SDW rather than tetragonal structure in double-layer La3Ni2O7-x",
+      "year": 2025,
+      "independent": true,
+      "note": "Orthorhombic single crystals with a helium pressure medium from a group with no shared authors: onset about 80 K and zero resistance at 43 to 45 K on two samples."
     }
   ]
 }
