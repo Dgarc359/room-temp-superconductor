@@ -183,6 +183,24 @@ is verified, what it costs, what it is worth, and what can go wrong.
 - **Value:** low on its own. An idea earns a place once it arrives with a
   stage-1/2 result in D's format, which turns G into D's input queue.
 
+### H. Lean problem bank (added 2026-11-29)
+
+- **Agent does:** proves a stated theorem in Lean 4, about the mathematics the
+  ledger and the screening pilot rely on: phonon stability, the convex hull,
+  the Tc formulas, BCS theory.
+- **Verified by:** Lean's kernel. `lake comparator` checks that the proof has
+  exactly the problem's statement and uses only the standard axioms. The bank
+  is the only option whose verification is fully mechanical.
+- **Value:** indirect. A proof does not find a material, but it turns a step
+  the pipeline trusts into one it has checked. Certificate instances (tier C)
+  lead toward "this computed structure is dynamically stable" as a theorem.
+- **Why it fits a crowd:**
+  - Finding a proof costs the solver's time or compute, and checking it costs
+    minutes of CI.
+  - Tier C solutions too costly for CI arrive as kernel exports, so a
+    contributor can spend compute we do not have.
+- **Spec:** `specs/lean-problems.md`.
+
 ## 5. Side by side
 
 | | Unit | Verified by | Cost per unit | Discovery value | Main risk | New infrastructure |
@@ -194,6 +212,7 @@ is verified, what it costs, what it is worth, and what can go wrong.
 | E Audits | claim with data | re-runnable notebook + expert | medium | high for contested claims | ethics, legal exposure | policy, notebook CI |
 | F Replication | campaign | lab result with DOI | people's time | direct | lab willingness, reputation | protocol template, tracker |
 | G Ideas | idea | none | low | low alone | noise | none (fold into D) |
+| H Lean bank | theorem | Lean kernel via `lake comparator` | solver's compute; checking is cheap | indirect (checked foundations) | false or vacuous statements | Lean project, CI judge |
 
 ## 6. How the crowd is organized
 
@@ -275,6 +294,9 @@ Made on 2026-11-29:
    piloted in its own repository.
 4. **Labs:** the maintainer does the outreach and signs every email. No
    funding is offered until `sponsorship.md` is in place.
+5. **Lean (added later that day):** build H, a problem bank whose proofs
+   the crowd supplies. CI on GitHub judges them, and the maintainers'
+   own machines compile only the maintainers' problem files.
 
 Still open: who runs the agents (section 6, model 4), and the questions at
 the end of `distributed-compute.md` and `sponsorship.md`.
