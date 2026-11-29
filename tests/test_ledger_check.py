@@ -105,8 +105,9 @@ class LedgerCheck(unittest.TestCase):
 
     def test_measurement_values(self):
         o = variant()
-        o["measurements"]["heat_capacity"] = "yes"
-        self.assertFails({"x-2020.json": o}, "must be true, false or null")
+        for bad in ("yes", 1, 0):
+            o["measurements"]["heat_capacity"] = bad
+            self.assertFails({"x-2020.json": o}, "must be true, false or null")
 
     def test_numbers(self):
         self.assertFails({"x-2020.json": variant(tc_k=True)}, "tc_k must be a number")

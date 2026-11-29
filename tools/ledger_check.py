@@ -32,6 +32,7 @@ import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from fractions import Fraction
 
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DOI_RE = re.compile(r"^doi:10\.[0-9]{4,9}/[!-~]+$")
@@ -46,6 +47,17 @@ TOP_KEYS = ("id", "material", "family", "tc_k", "tc_definition", "pressure_gpa",
 SOURCE_KEYS = ("role", "ref", "title", "year", "independent")
 SOURCE_OPTIONAL = ("note",)
 MAX_SOURCES = 50
+PREDICTION_TOLERANCE = 0.2   # a synthesis confirms a prediction within this share of the predicted Tc
+LOWEST_T_SHARE = 0.8         # a null synthesis must have cooled below this share of the predicted Tc
+PREDICTION_STATUSES = ("retracted", "confirmed", "missed", "not-made", "untested")
+PREDICTION_ROLES = ("prediction", "calculation", "synthesis", "attempt", "retraction", "comment")
+METHODS = ("eliashberg", "allen-dynes", "mcmillan", "ml", "other")
+PREDICTION_KEYS = ("id", "material", "family", "structure", "pressure_gpa", "predicted_tc_k", "method",
+                   "mu_star", "stability", "year", "status", "summary", "claims", "sources")
+STABILITY_KEYS = ("thermodynamic", "dynamic")
+# role -> (required extra source keys, optional extra source keys)
+PREDICTION_SOURCE_EXTRA = {"calculation": ((), ("computed_tc_k",)),
+                           "synthesis": (("measured_tc_k",), ("lowest_t_k",))}
 USER_AGENT = "room-temp-superconductor-ledger-check"
 
 
@@ -79,6 +91,11 @@ def is_number(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
+def is_tristate(x):
+    """true, false or null (1 and 0 are not booleans here, although 1 == True)."""
+    return x is None or isinstance(x, bool)
+
+
 def is_int(x):
     return isinstance(x, int) and not isinstance(x, bool)
 
@@ -96,6 +113,29 @@ def check_keys(obj, required, optional, where, errs):
         errs.append("%s: missing %s" % (where, ", ".join(missing)))
     if unknown:
         errs.append("%s: unknown key %s" % (where, ", ".join(sorted(unknown))))
+
+
+def check_source(s, where, roles, required_extra, optional_extra, refs, errs):
+    """The keys every source has (role, ref, title, year, independent, optional note),
+    plus the extra keys the caller allows for this source's role."""
+    check_keys(s, SOURCE_KEYS + tuple(required_extra), SOURCE_OPTIONAL + tuple(optional_extra), where, errs)
+    if s.get("role") not in roles:
+        errs.append("%s: role must be one of %s" % (where, ", ".join(roles)))
+    ref = s.get("ref")
+    if not isinstance(ref, str) or not (DOI_RE.match(ref) or ARXIV_RE.match(ref)):
+        errs.append("%s: ref must be doi:10.NNNN/... or arxiv:NNNN.NNNNN" % where)
+    elif ref.lower() in refs:
+        errs.append("%s: %s is listed twice" % (where, ref))
+    else:
+        refs.append(ref.lower())
+    if not text_ok(s.get("title"), 400):
+        errs.append("%s: title must be the paper's title" % where)
+    if not is_int(s.get("year")) or not 1900 <= s.get("year") <= 2100:
+        errs.append("%s: year must be a whole year" % where)
+    if not isinstance(s.get("independent"), bool):
+        errs.append("%s: independent must be true or false" % where)
+    if "note" in s and not text_ok(s["note"], 600):
+        errs.append("%s: note must be a text of at most 600 characters" % where)
 
 
 def check_claim(name, obj):
@@ -134,7 +174,7 @@ def check_claim(name, obj):
     else:
         check_keys(m, MEASUREMENTS, (), name + " measurements", errs)
         for k in MEASUREMENTS:
-            if k in m and m[k] not in (True, False, None):
+            if k in m and not is_tristate(m[k]):
                 errs.append("%s: measurements.%s must be true, false or null" % (name, k))
     sources = obj.get("sources")
     if not isinstance(sources, list) or not sources or len(sources) > MAX_SOURCES:
@@ -146,31 +186,136 @@ def check_claim(name, obj):
         if not isinstance(s, dict):
             errs.append("%s: must be an object" % where)
             continue
-        check_keys(s, SOURCE_KEYS, SOURCE_OPTIONAL, where, errs)
-        if s.get("role") not in ROLES:
-            errs.append("%s: role must be one of %s" % (where, ", ".join(ROLES)))
-        ref = s.get("ref")
-        if not isinstance(ref, str) or not (DOI_RE.match(ref) or ARXIV_RE.match(ref)):
-            errs.append("%s: ref must be doi:10.NNNN/... or arxiv:NNNN.NNNNN" % where)
-        elif ref.lower() in refs:
-            errs.append("%s: %s is listed twice" % (where, ref))
-        else:
-            refs.append(ref.lower())
-        if not text_ok(s.get("title"), 400):
-            errs.append("%s: title must be the paper's title" % where)
-        if not is_int(s.get("year")) or not 1900 <= s.get("year") <= 2100:
-            errs.append("%s: year must be a whole year" % where)
-        if not isinstance(s.get("independent"), bool):
-            errs.append("%s: independent must be true or false" % where)
+        check_source(s, where, ROLES, (), (), refs, errs)
         if s.get("role") == "claim" and s.get("independent") is True:
             errs.append("%s: the claim paper cannot be independent of itself" % where)
-        if "note" in s and not text_ok(s["note"], 600):
-            errs.append("%s: note must be a text of at most 600 characters" % where)
     claims = [s for s in sources if isinstance(s, dict) and s.get("role") == "claim"]
     if len(claims) != 1:
         errs.append("%s: exactly one source must have role claim (found %d)" % (name, len(claims)))
     if obj.get("status") in STATUSES:
         derived = derive_status(sources)
+        if derived != obj["status"]:
+            errs.append("%s: status is %r but its sources make it %r (see the status rules)"
+                        % (name, obj["status"], derived))
+    return errs
+
+
+def exact(x):
+    """A number as the exact decimal it was written as, so that a comparison at a
+    boundary (a measured Tc exactly 20% off) does not depend on binary rounding."""
+    return Fraction(repr(x))
+
+
+def derive_prediction_status(sources, predicted_tc_k):
+    """The status the rules give a prediction (README): retracted, confirmed, missed,
+    not-made, untested, from the role of each source and each synthesis' measured Tc."""
+    ok = [s for s in sources if isinstance(s, dict)]
+    roles = [s.get("role") for s in ok]
+    if "retraction" in roles:
+        return "retracted"
+    syntheses = [s for s in ok if s.get("role") == "synthesis"]
+    if is_number(predicted_tc_k):
+        limit = exact(PREDICTION_TOLERANCE) * exact(predicted_tc_k)
+        for s in syntheses:
+            m = s.get("measured_tc_k")
+            if is_number(m) and abs(exact(m) - exact(predicted_tc_k)) <= limit:
+                return "confirmed"
+    if syntheses:
+        return "missed"
+    if "attempt" in roles:
+        return "not-made"
+    return "untested"
+
+
+def check_prediction(name, obj, claim_ids=None):
+    """Errors for one parsed prediction file; name is its path under ROOT
+    (predictions/<id>.json). claim_ids, when given, is the set of ids that exist
+    as claims/<id>.json, which every entry of `claims` must be."""
+    errs = []
+    if not isinstance(obj, dict):
+        return ["%s: the file must hold one JSON object" % name]
+    check_keys(obj, PREDICTION_KEYS, (), name, errs)
+    pid = obj.get("id")
+    if not isinstance(pid, str) or not ID_RE.match(pid) or len(pid) > 64:
+        errs.append("%s: id must be lowercase words joined by '-'" % name)
+    elif os.path.basename(name) != pid + ".json":
+        errs.append("%s: the file name must be the id plus .json (%s.json)" % (name, pid))
+    if not text_ok(obj.get("material"), 120):
+        errs.append("%s: material must be a short text" % name)
+    if obj.get("family") not in FAMILIES:
+        errs.append("%s: family must be one of %s" % (name, ", ".join(FAMILIES)))
+    if not text_ok(obj.get("structure"), 60):
+        errs.append("%s: structure must be a short text of at most 60 characters" % name)
+    p = obj.get("pressure_gpa")
+    if not is_number(p) or p < 0:
+        errs.append("%s: pressure_gpa must be a number of GPa, 0 or more" % name)
+    tc = obj.get("predicted_tc_k")
+    if not is_number(tc) or tc <= 0:
+        errs.append("%s: predicted_tc_k must be a number of kelvin above 0" % name)
+    if obj.get("method") not in METHODS:
+        errs.append("%s: method must be one of %s" % (name, ", ".join(METHODS)))
+    mu = obj.get("mu_star")
+    if mu is not None and (not is_number(mu) or not 0 <= mu <= 0.5):
+        errs.append("%s: mu_star must be a number from 0 to 0.5, or null" % name)
+    st = obj.get("stability")
+    if not isinstance(st, dict):
+        errs.append("%s: stability must be an object" % name)
+    else:
+        check_keys(st, STABILITY_KEYS, (), name + " stability", errs)
+        for k in STABILITY_KEYS:
+            if k in st and not is_tristate(st[k]):
+                errs.append("%s: stability.%s must be true, false or null" % (name, k))
+    year = obj.get("year")
+    if not is_int(year) or not 1900 <= year <= 2100:
+        errs.append("%s: year must be a whole year" % name)
+    if obj.get("status") not in PREDICTION_STATUSES:
+        errs.append("%s: status must be one of %s" % (name, ", ".join(PREDICTION_STATUSES)))
+    if not text_ok(obj.get("summary"), 600):
+        errs.append("%s: summary must be a text of at most 600 characters" % name)
+    cl = obj.get("claims")
+    if not isinstance(cl, list):
+        errs.append("%s: claims must be a list of claim ids" % name)
+    else:
+        for i, c in enumerate(cl):
+            if not isinstance(c, str) or not ID_RE.match(c) or len(c) > 64:
+                errs.append("%s: claims[%d] must be a claim id" % (name, i))
+            elif cl.index(c) != i:
+                errs.append("%s: claims lists %s twice" % (name, c))
+            elif claim_ids is not None and c not in claim_ids:
+                errs.append("%s: claims lists %s, but claims/%s.json does not exist" % (name, c, c))
+    sources = obj.get("sources")
+    if not isinstance(sources, list) or not sources or len(sources) > MAX_SOURCES:
+        errs.append("%s: sources must be a list of 1 to %d sources" % (name, MAX_SOURCES))
+        return errs
+    refs = []
+    for i, s in enumerate(sources):
+        where = "%s sources[%d]" % (name, i)
+        if not isinstance(s, dict):
+            errs.append("%s: must be an object" % where)
+            continue
+        role = s.get("role")
+        req, opt = PREDICTION_SOURCE_EXTRA.get(role, ((), ()))
+        check_source(s, where, PREDICTION_ROLES, req, opt, refs, errs)
+        if role == "prediction" and s.get("independent") is True:
+            errs.append("%s: the prediction paper cannot be independent of itself" % where)
+        for k in ("computed_tc_k", "measured_tc_k", "lowest_t_k"):
+            if k in s and k in req + opt and not (k == "measured_tc_k" and s[k] is None):
+                if not is_number(s[k]) or s[k] <= 0:
+                    errs.append("%s: %s must be a number of kelvin above 0%s"
+                                % (where, k, ", or null" if k == "measured_tc_k" else ""))
+        if role == "synthesis" and "measured_tc_k" in s and s["measured_tc_k"] is None:
+            low = s.get("lowest_t_k")
+            if low is None:
+                errs.append("%s: a synthesis with measured_tc_k null needs lowest_t_k, the lowest "
+                            "temperature reached" % where)
+            elif is_number(low) and is_number(tc) and exact(low) >= exact(LOWEST_T_SHARE) * exact(tc):
+                errs.append("%s: lowest_t_k must be below %s x predicted_tc_k, or the source did not "
+                            "test the prediction: list it as a comment" % (where, LOWEST_T_SHARE))
+    preds = [s for s in sources if isinstance(s, dict) and s.get("role") == "prediction"]
+    if len(preds) != 1:
+        errs.append("%s: exactly one source must have role prediction (found %d)" % (name, len(preds)))
+    if obj.get("status") in PREDICTION_STATUSES:
+        derived = derive_prediction_status(sources, tc)
         if derived != obj["status"]:
             errs.append("%s: status is %r but its sources make it %r (see the status rules)"
                         % (name, obj["status"], derived))
@@ -366,6 +511,24 @@ def load_claims(root, errs):
     return good, len(names)
 
 
+def load_predictions(root, claim_ids, errs):
+    """{path: object} of the prediction files that pass the offline check, and the file count."""
+    good = {}
+    names = list_json(root, "predictions", errs)
+    for n in names:
+        path = "predictions/" + n
+        try:
+            obj = load(os.path.join(root, path))
+        except (ValueError, UnicodeDecodeError) as e:
+            errs.append("%s: not valid JSON: %s" % (path, e))
+            continue
+        e = check_prediction(path, obj, claim_ids)
+        errs += e
+        if not e:
+            good[path] = obj
+    return good, len(names)
+
+
 def main(argv):
     online = want = False
     only, root = None, None
@@ -404,6 +567,8 @@ def main(argv):
         return 2
     errs = []
     claims, n_claims = load_claims(root, errs)
+    claim_ids = {n[:-5] for n in os.listdir(os.path.join(root, "claims")) if n.endswith(".json")}
+    predictions, n_predictions = load_predictions(root, claim_ids, errs)
     if want:
         for e in errs:
             print("error: " + e, file=sys.stderr)
@@ -418,7 +583,8 @@ def main(argv):
         print("warning: " + w)
     for e in errs:
         print("error: " + e)
-    print("%d claim files, %d errors%s" % (n_claims, len(errs), " (online)" if online else ""))
+    print("%d claim files, %d prediction files, %d errors%s"
+          % (n_claims, n_predictions, len(errs), " (online)" if online else ""))
     return 1 if errs else 0
 
 
