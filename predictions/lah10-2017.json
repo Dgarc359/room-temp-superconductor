@@ -1,0 +1,38 @@
+{
+  "id": "lah10-2017",
+  "material": "LaH10",
+  "family": "hydride",
+  "structure": "Fm-3m (sodalite-like fcc)",
+  "pressure_gpa": 210,
+  "predicted_tc_k": 280,
+  "method": "eliashberg",
+  "mu_star": null,
+  "stability": {
+    "thermodynamic": true,
+    "dynamic": true
+  },
+  "year": 2017,
+  "status": "confirmed",
+  "summary": "A structure search in the La-H and Y-H systems finds a sodalite-like fcc LaH10 that is stable above 200 GPa and dynamically stable. Solving the Eliashberg equations gives Tc of 274-286 K at 210 GPa (midpoint used) for mu* from 0.13 to 0.1, so mu_star is left null.",
+  "claims": [
+    "lah10-2019"
+  ],
+  "sources": [
+    {
+      "role": "prediction",
+      "ref": "doi:10.1073/pnas.1704505114",
+      "title": "Potential high-Tc superconducting lanthanum and yttrium hydrides at high pressure",
+      "year": 2017,
+      "independent": false
+    },
+    {
+      "role": "synthesis",
+      "ref": "doi:10.1038/s41586-019-1201-8",
+      "title": "Superconductivity at 250 K in lanthanum hydride under high pressures",
+      "year": 2019,
+      "independent": true,
+      "measured_tc_k": 250,
+      "note": "Measured Tc of 250 K at 170 GPa."
+    }
+  ]
+}

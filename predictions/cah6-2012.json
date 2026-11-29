@@ -1,0 +1,38 @@
+{
+  "id": "cah6-2012",
+  "material": "CaH6",
+  "family": "hydride",
+  "structure": "bcc sodalite-like (cI14)",
+  "pressure_gpa": 150,
+  "predicted_tc_k": 227.5,
+  "method": "eliashberg",
+  "mu_star": null,
+  "stability": {
+    "thermodynamic": true,
+    "dynamic": null
+  },
+  "year": 2012,
+  "status": "confirmed",
+  "summary": "A particle-swarm search on Ca hydrides finds a CaH6 phase with hydrogen sodalite cages around Ca that is the most stable calcium hydride from about 150 GPa. Solving the Eliashberg equations gives Tc of 220-235 K at 150 GPa (midpoint used) for mu* of 0.13 and 0.1, so mu_star is left null.",
+  "claims": [
+    "cah6-2022"
+  ],
+  "sources": [
+    {
+      "role": "prediction",
+      "ref": "doi:10.1073/pnas.1118168109",
+      "title": "Superconductive sodalite-like clathrate calcium hydride at high pressures",
+      "year": 2012,
+      "independent": false
+    },
+    {
+      "role": "synthesis",
+      "ref": "doi:10.1103/PhysRevLett.128.167001",
+      "title": "High-Temperature Superconducting Phase in Clathrate Calcium Hydride CaH6 up to 215 K at a Pressure of 172 GPa",
+      "year": 2022,
+      "independent": false,
+      "measured_tc_k": 215,
+      "note": "Measured Tc of 215 K at 172 GPa. Yanming Ma is an author of both papers, so it is not independent."
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "h3s-2014",
+  "material": "H3S ((H2S)2H2 under pressure)",
+  "family": "hydride",
+  "structure": "Im-3m",
+  "pressure_gpa": 200,
+  "predicted_tc_k": 197.5,
+  "method": "allen-dynes",
+  "mu_star": null,
+  "stability": {
+    "thermodynamic": true,
+    "dynamic": true
+  },
+  "year": 2014,
+  "status": "confirmed",
+  "summary": "Ab initio structure search on compressed (H2S)2H2 finds an Im-3m metallic phase above 180 GPa. The Allen-Dynes-modified McMillan equation gives Tc of 191-204 K at 200 GPa (midpoint used); the paper gives a mu* range of 0.1-0.13, so mu_star is left null.",
+  "claims": [
+    "h3s-2015"
+  ],
+  "sources": [
+    {
+      "role": "prediction",
+      "ref": "doi:10.1038/srep06968",
+      "title": "Pressure-induced metallization of dense (H2S)2H2 with high-Tc superconductivity",
+      "year": 2014,
+      "independent": false
+    },
+    {
+      "role": "synthesis",
+      "ref": "doi:10.1038/nature14964",
+      "title": "Conventional superconductivity at 203 kelvin at high pressures in the sulfur hydride system",
+      "year": 2015,
+      "independent": true,
+      "measured_tc_k": 203,
+      "note": "Measured Tc of 203 K at 155 GPa. The diffraction evidence for the predicted phase is in a separate paper listed in claims/h3s-2015.json."
+    }
+  ]
+}

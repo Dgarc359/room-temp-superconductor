@@ -1,0 +1,35 @@
+{
+  "id": "mg2irh6-2024",
+  "material": "Mg2IrH6",
+  "family": "hydride",
+  "structure": "Fm-3m (K2PtCl6 type)",
+  "pressure_gpa": 0,
+  "predicted_tc_k": 167.5,
+  "method": "eliashberg",
+  "mu_star": null,
+  "stability": {
+    "thermodynamic": false,
+    "dynamic": true
+  },
+  "year": 2024,
+  "status": "not-made",
+  "summary": "High-throughput screening of ternary hydrides at ambient pressure singles out cubic Mg2IrH6, metastable and dynamically stable, with a calculated Tc of 160-175 K (midpoint used) from anisotropic Migdal-Eliashberg theory with mu* from 0.1 to 0.16. The paper proposes making Mg2IrH7 at about 15 GPa and then removing the extra hydrogen.",
+  "claims": [],
+  "sources": [
+    {
+      "role": "prediction",
+      "ref": "doi:10.1103/PhysRevLett.132.166001",
+      "title": "Feasible Route to High-Temperature Ambient-Pressure Hydride Superconductivity",
+      "year": 2024,
+      "independent": false
+    },
+    {
+      "role": "attempt",
+      "ref": "arxiv:2602.23675",
+      "title": "High-pressure stabilization of Mg2IrH7: Structural proximity to high-Tc superconductivity",
+      "year": 2026,
+      "independent": false,
+      "note": "A diamond-anvil study of the Mg-Ir-H system made cubic Mg2IrH7 above about 40 GPa, which reverted to Mg2IrH5 on decompression to about 20 GPa; Mg2IrH6 was not obtained."
+    }
+  ]
+}
