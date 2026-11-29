@@ -3,6 +3,7 @@
   "material": "LaH10 (lanthanum superhydride)",
   "family": "hydride",
   "tc_k": 250,
+  "tc_definition": null,
   "pressure_gpa": 170,
   "year": 2019,
   "status": "reproduced",

@@ -3,6 +3,7 @@
   "material": "N-doped lutetium hydride (Lu-N-H)",
   "family": "hydride",
   "tc_k": 294,
+  "tc_definition": null,
   "pressure_gpa": 1,
   "year": 2023,
   "status": "retracted",

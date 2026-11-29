@@ -3,6 +3,7 @@
   "material": "Carbonaceous sulfur hydride (C-S-H)",
   "family": "hydride",
   "tc_k": 288,
+  "tc_definition": null,
   "pressure_gpa": 267,
   "year": 2020,
   "status": "retracted",

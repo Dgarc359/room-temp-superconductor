@@ -3,6 +3,7 @@
   "material": "YH9 (yttrium hydride)",
   "family": "hydride",
   "tc_k": 243,
+  "tc_definition": null,
   "pressure_gpa": 201,
   "year": 2021,
   "status": "unreplicated",

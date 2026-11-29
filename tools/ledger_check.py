@@ -36,12 +36,13 @@ import xml.etree.ElementTree as ET
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DOI_RE = re.compile(r"^doi:10\.[0-9]{4,9}/[!-~]+$")
 ARXIV_RE = re.compile(r"^arxiv:([0-9]{4}\.[0-9]{4,5}|[a-z-]+(\.[A-Z]{2})?/[0-9]{7})$")
-FAMILIES = ("hydride", "cuprate", "other")
+FAMILIES = ("hydride", "cuprate", "nickelate", "iron-based", "other")
+TC_DEFINITIONS = ("onset", "midpoint", "zero-resistance", "magnetization-onset", "other")
 STATUSES = ("retracted", "reproduced", "not-reproduced", "unreplicated")
 ROLES = ("claim", "replication", "null-result", "retraction", "comment")
 MEASUREMENTS = ("zero_resistance", "flux_expulsion", "heat_capacity")
-TOP_KEYS = ("id", "material", "family", "tc_k", "pressure_gpa", "year", "status", "summary",
-            "measurements", "sources")
+TOP_KEYS = ("id", "material", "family", "tc_k", "tc_definition", "pressure_gpa", "year", "status",
+            "summary", "measurements", "sources")
 SOURCE_KEYS = ("role", "ref", "title", "year", "independent")
 SOURCE_OPTIONAL = ("note",)
 MAX_SOURCES = 50
@@ -98,7 +99,7 @@ def check_keys(obj, required, optional, where, errs):
 
 
 def check_claim(name, obj):
-    """Errors for one parsed claim file; name is the file name."""
+    """Errors for one parsed claim file; name is its path under ROOT (claims/<id>.json)."""
     errs = []
     if not isinstance(obj, dict):
         return ["%s: the file must hold one JSON object" % name]
@@ -106,7 +107,7 @@ def check_claim(name, obj):
     cid = obj.get("id")
     if not isinstance(cid, str) or not ID_RE.match(cid) or len(cid) > 64:
         errs.append("%s: id must be lowercase words joined by '-'" % name)
-    elif name != cid + ".json":
+    elif os.path.basename(name) != cid + ".json":
         errs.append("%s: the file name must be the id plus .json (%s.json)" % (name, cid))
     if not text_ok(obj.get("material"), 120):
         errs.append("%s: material must be a short text" % name)
@@ -115,6 +116,8 @@ def check_claim(name, obj):
     tc = obj.get("tc_k")
     if not is_number(tc) or not 0 < tc < 1000:
         errs.append("%s: tc_k must be a number of kelvin between 0 and 1000" % name)
+    if obj.get("tc_definition") not in TC_DEFINITIONS + (None,):
+        errs.append("%s: tc_definition must be one of %s, or null" % (name, ", ".join(TC_DEFINITIONS)))
     p = obj.get("pressure_gpa")
     if not is_number(p) or not 0 <= p < 1000:
         errs.append("%s: pressure_gpa must be a number of GPa from 0 (ambient) to 1000" % name)
@@ -323,52 +326,99 @@ def wanted(claims):
     return tasks
 
 
-def main(argv):
-    online = "--online" in argv
-    want = "--wanted" in argv
-    args = [a for a in argv if a not in ("--online", "--wanted")]
-    if any(a.startswith("-") for a in args) or len(args) > 1 or (online and want):
-        print("usage: ledger_check.py [--online | --wanted] [DIR]", file=sys.stderr)
-        return 2
-    d = args[0] if args else "claims"
+USAGE = "usage: ledger_check.py [--online [--only PATH...] | --wanted] [ROOT]"
+
+
+def list_json(root, sub, errs):
+    """Sorted file names of the .json files in root/sub; other files are errors.
+    A missing directory is empty."""
+    d = os.path.join(root, sub)
     try:
         names = sorted(os.listdir(d))
-    except OSError as e:
-        print("cannot list %s: %s" % (d, e), file=sys.stderr)
-        return 2
-    errs, good = [], {}
+    except OSError:
+        return []
+    out = []
     for n in names:
-        p = os.path.join(d, n)
-        if n.startswith(".") or not os.path.isfile(p):
+        if n.startswith(".") or not os.path.isfile(os.path.join(d, n)):
             continue
-        if not n.endswith(".json"):
-            errs.append("%s: only .json claim files belong in %s" % (n, d))
-            continue
+        if n.endswith(".json"):
+            out.append(n)
+        else:
+            errs.append("%s/%s: only .json files belong in %s/" % (sub, n, sub))
+    return out
+
+
+def load_claims(root, errs):
+    """{path: object} of the claim files that pass the offline check, and the file count."""
+    good = {}
+    names = list_json(root, "claims", errs)
+    for n in names:
+        path = "claims/" + n
         try:
-            obj = load(p)
+            obj = load(os.path.join(root, path))
         except (ValueError, UnicodeDecodeError) as e:
-            errs.append("%s: not valid JSON: %s" % (n, e))
+            errs.append("%s: not valid JSON: %s" % (path, e))
             continue
-        e = check_claim(n, obj)
+        e = check_claim(path, obj)
         errs += e
         if not e:
-            good[n] = obj
+            good[path] = obj
+    return good, len(names)
+
+
+def main(argv):
+    online = want = False
+    only, root = None, None
+    args = list(argv)
+    while args:
+        a = args.pop(0)
+        if a == "--online":
+            online = True
+        elif a == "--wanted":
+            want = True
+        elif a == "--only":
+            only = []
+            while args and not args[0].startswith("-"):
+                only.append(args.pop(0))
+        elif a.startswith("-") or root is not None:
+            print(USAGE, file=sys.stderr)
+            return 2
+        else:
+            root = a
+    if (online and want) or (only is not None and (not online or not only)):
+        print(USAGE, file=sys.stderr)
+        return 2
+    root = root if root is not None else "."
+    try:
+        entries = os.listdir(root)
+    except OSError as e:
+        print("cannot list %s: %s" % (root, e), file=sys.stderr)
+        return 2
+    if any(n.endswith(".json") and os.path.isfile(os.path.join(root, n)) for n in entries):
+        print("%s holds .json files directly. The old usage 'ledger_check.py claims' is gone: "
+              "give the ledger's root, as in 'ledger_check.py [--online | --wanted] [ROOT]' "
+              "(default '.'), which holds claims/, predictions/ and extractions/." % root, file=sys.stderr)
+        return 2
+    if not os.path.isdir(os.path.join(root, "claims")):
+        print("%s has no claims/ directory; is it the ledger's root?" % root, file=sys.stderr)
+        return 2
+    errs = []
+    claims, n_claims = load_claims(root, errs)
     if want:
         for e in errs:
             print("error: " + e, file=sys.stderr)
-        for cid, task in wanted(good):
-            print("- [ ] %s: %s" % (cid, task))
+        for cid, task in wanted(claims):
+            print("- [ ] claims/%s: %s" % (cid, task))
         return 1 if errs else 0
     warns = []
-    if online and good:
-        e, warns = online_check(good)
+    if online and claims:
+        e, warns = online_check(claims)
         errs += e
     for w in warns:
         print("warning: " + w)
     for e in errs:
         print("error: " + e)
-    total = len([n for n in names if n.endswith(".json")])
-    print("%d claim files, %d errors%s" % (total, len(errs), " (online)" if online else ""))
+    print("%d claim files, %d errors%s" % (n_claims, len(errs), " (online)" if online else ""))
     return 1 if errs else 0
 
 

@@ -48,13 +48,13 @@ class Wanted(unittest.TestCase):
     def test_the_real_ledger(self):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = lc.main(["--wanted", os.path.join(ROOT, "claims")])
+            rc = lc.main(["--wanted", ROOT])
         self.assertEqual((rc, err.getvalue()), (0, ""))
         lines = out.getvalue().splitlines()
         self.assertTrue(lines and all(l.startswith("- [ ] ") for l in lines), lines[:3])
         for name in os.listdir(os.path.join(ROOT, "claims")):
             o = lc.load(os.path.join(ROOT, "claims", name))
-            asks = any(l.startswith("- [ ] %s: find " % o["id"]) for l in lines)
+            asks = any(l.startswith("- [ ] claims/%s: find " % o["id"]) for l in lines)
             self.assertEqual(asks, o["status"] == "unreplicated", name)
 
     def test_wanted_and_online_together_is_a_usage_error(self):

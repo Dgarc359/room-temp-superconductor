@@ -3,6 +3,7 @@
   "material": "Au-Ag nanostructure (silver particles in a gold matrix)",
   "family": "other",
   "tc_k": 286,
+  "tc_definition": null,
   "pressure_gpa": 0,
   "year": 2018,
   "status": "unreplicated",

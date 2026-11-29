@@ -3,6 +3,7 @@
   "material": "HgBa2Ca2Cu3O8+d (Hg-1223), pressure-quenched",
   "family": "cuprate",
   "tc_k": 151,
+  "tc_definition": null,
   "pressure_gpa": 0,
   "year": 2026,
   "status": "unreplicated",

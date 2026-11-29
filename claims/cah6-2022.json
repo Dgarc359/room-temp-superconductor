@@ -3,6 +3,7 @@
   "material": "CaH6 (clathrate calcium hydride)",
   "family": "hydride",
   "tc_k": 215,
+  "tc_definition": null,
   "pressure_gpa": 172,
   "year": 2022,
   "status": "unreplicated",

@@ -1,8 +1,9 @@
 {
   "id": "lafeaso-2008",
   "material": "LaFeAsO1-xFx (La[O1-xFx]FeAs)",
-  "family": "other",
+  "family": "iron-based",
   "tc_k": 26,
+  "tc_definition": null,
   "pressure_gpa": 0,
   "year": 2008,
   "status": "reproduced",

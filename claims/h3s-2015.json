@@ -3,6 +3,7 @@
   "material": "H3S (sulfur hydride)",
   "family": "hydride",
   "tc_k": 203,
+  "tc_definition": null,
   "pressure_gpa": 155,
   "year": 2015,
   "status": "reproduced",

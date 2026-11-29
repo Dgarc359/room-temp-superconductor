@@ -3,6 +3,7 @@
   "material": "YBa2Cu3O7-x (Y-Ba-Cu-O)",
   "family": "cuprate",
   "tc_k": 93,
+  "tc_definition": null,
   "pressure_gpa": 0,
   "year": 1987,
   "status": "reproduced",

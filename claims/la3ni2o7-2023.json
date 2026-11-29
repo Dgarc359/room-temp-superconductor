@@ -1,8 +1,9 @@
 {
   "id": "la3ni2o7-2023",
   "material": "La3Ni2O7 (bilayer nickelate)",
-  "family": "other",
+  "family": "nickelate",
   "tc_k": 80,
+  "tc_definition": null,
   "pressure_gpa": 14,
   "year": 2023,
   "status": "unreplicated",

@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHECKER = os.path.join(ROOT, "tools", "ledger_check.py")
 
 GOOD = {
-    "id": "x-2020", "material": "X", "family": "other", "tc_k": 100, "pressure_gpa": 0, "year": 2020,
+    "id": "x-2020", "material": "X", "family": "other", "tc_k": 100, "tc_definition": None, "pressure_gpa": 0, "year": 2020,
     "status": "reproduced", "summary": "A test claim.",
     "measurements": {"zero_resistance": True, "flux_expulsion": None, "heat_capacity": False},
     "sources": [
@@ -22,13 +22,17 @@ GOOD = {
 }
 
 
-def run(files):
-    """files: {name: object or raw str}. Returns (exit code, output)."""
+def run(files, *args):
+    """files: {path under the ledger root: object or raw str}; a bare name goes under claims/.
+    Runs the checker on a temporary root. Returns (exit code, output)."""
     with tempfile.TemporaryDirectory() as d:
+        os.mkdir(os.path.join(d, "claims"))
         for name, body in files.items():
-            with open(os.path.join(d, name), "w") as f:
+            path = os.path.join(d, name if "/" in name else "claims/" + name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as f:
                 f.write(body if isinstance(body, str) else json.dumps(body))
-        p = subprocess.run([sys.executable, "-I", CHECKER, d], capture_output=True, text=True, timeout=60)
+        p = subprocess.run([sys.executable, "-I", CHECKER, *args, d], capture_output=True, text=True, timeout=60)
         return p.returncode, p.stdout + p.stderr
 
 
@@ -114,11 +118,42 @@ class LedgerCheck(unittest.TestCase):
         self.assertFails({"x-2020.json": o}, "cannot be independent of itself")
 
     def test_non_json_file_refused(self):
-        self.assertFails({"x-2020.json": GOOD, "notes.txt": "hi"}, "only .json claim files")
+        self.assertFails({"x-2020.json": GOOD, "notes.txt": "hi"}, "only .json files belong in claims/")
 
-    def test_real_claims_pass(self):
-        d = os.path.join(ROOT, "claims")
-        p = subprocess.run([sys.executable, "-I", CHECKER, d], capture_output=True, text=True, timeout=60)
+    def test_families(self):
+        for fam in ("hydride", "cuprate", "nickelate", "iron-based", "other"):
+            rc, out = run({"x-2020.json": variant(family=fam)})
+            self.assertEqual(rc, 0, out)
+        self.assertFails({"x-2020.json": variant(family="pnictide")}, "family must be one of")
+
+    def test_tc_definition_is_required_and_checked(self):
+        for v in ("onset", "midpoint", "zero-resistance", "magnetization-onset", "other", None):
+            rc, out = run({"x-2020.json": variant(tc_definition=v)})
+            self.assertEqual(rc, 0, out)
+        self.assertFails({"x-2020.json": variant(tc_definition="peak")}, "tc_definition must be one of")
+        o = variant()
+        del o["tc_definition"]
+        self.assertFails({"x-2020.json": o}, "missing tc_definition")
+
+    def test_old_usage_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "x-2020.json"), "w") as f:
+                json.dump(GOOD, f)
+            p = subprocess.run([sys.executable, "-I", CHECKER, d], capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertIn("ledger_check.py [--online | --wanted] [ROOT]", p.stderr)
+
+    def test_root_without_claims_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = subprocess.run([sys.executable, "-I", CHECKER, d], capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+
+    def test_default_root_is_the_current_directory(self):
+        p = subprocess.run([sys.executable, "-I", CHECKER], capture_output=True, text=True, timeout=60, cwd=ROOT)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+    def test_real_ledger_passes(self):
+        p = subprocess.run([sys.executable, "-I", CHECKER, ROOT], capture_output=True, text=True, timeout=60)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
 

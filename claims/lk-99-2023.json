@@ -3,6 +3,7 @@
   "material": "Pb10-xCux(PO4)6O (LK-99)",
   "family": "other",
   "tc_k": 400,
+  "tc_definition": null,
   "pressure_gpa": 0,
   "year": 2023,
   "status": "not-reproduced",

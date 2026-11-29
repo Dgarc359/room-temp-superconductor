@@ -3,6 +3,7 @@
   "material": "MgB2 (magnesium diboride)",
   "family": "other",
   "tc_k": 39,
+  "tc_definition": null,
   "pressure_gpa": 0,
   "year": 2001,
   "status": "reproduced",
