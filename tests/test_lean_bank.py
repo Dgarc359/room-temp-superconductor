@@ -200,6 +200,21 @@ class HeaderTests(BankCase):
         self.check(make_problem(extra="import Batteries\n"), "import of 'Batteries' is not allowed")
         self.check(make_problem(extra="import Rtsc.Other\n"), "import of 'Rtsc.Other' is not allowed")
 
+    def test_every_module_on_an_import_line_is_checked(self):
+        self.check(make_problem(extra="import Mathlib.Data.Real.Basic Evil.Mod\n"),
+                   "import of 'Evil.Mod' is not allowed")
+
+    def test_module_system_imports_are_checked(self):
+        self.check(make_problem(extra="public import Evil.A\n"), "import of 'Evil.A' is not allowed")
+        self.check(make_problem(extra="public meta import Evil.B\n"), "import of 'Evil.B' is not allowed")
+        self.check(make_problem(extra="import all Evil.C\n"), "import of 'Evil.C' is not allowed")
+        self.check(make_problem(extra="  import Evil.D -- comment\n"), "import of 'Evil.D' is not allowed")
+
+    def test_trailing_comment_on_import_is_ignored(self):
+        self.put("lean/Problems/A01Test.lean", make_problem(extra="import Mathlib.Data.Real.Basic -- reals\n"))
+        self.write_readme()
+        self.assertEqual(self.errors(), [])
+
     def test_good_imports(self):
         self.put("lean/Problems/A01Test.lean",
                  make_problem(extra="import Mathlib.Data.Real.Basic\nimport Rtsc.Defs.Chain\n"))

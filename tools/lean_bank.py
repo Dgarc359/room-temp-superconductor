@@ -39,7 +39,11 @@ BANNED_IN_SOLUTIONS = (
 ID_RE = re.compile(r"^[ABCD][0-9]{2}$")
 NAME_RE = re.compile(r"^[ABCD][0-9]{2}[A-Z][A-Za-z0-9]*$")
 THEOREM_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(\.[A-Za-z_][A-Za-z0-9_']*)+$")
-IMPORT_RE = re.compile(r"^import\s+(\S+)", re.MULTILINE)
+# An import line: optional module-system modifiers (`public`, `private`, `meta`),
+# `import`, an optional `all`, then one or more module names. Lean accepts several
+# modules on one line, so every name on the line is checked.
+IMPORT_RE = re.compile(r"^[ \t]*(?:(?:public|private|meta)[ \t]+)*import(?:[ \t]+all)?\b(.*)$",
+                       re.MULTILINE)
 DECL_RE = re.compile(r"^(?:theorem|lemma)\s+([^\s(\[{:]+)", re.MULTILINE)
 WITHDRAWN_RE = re.compile(r"^([ABCD][0-9]{2}) (.{1,200})$")
 
@@ -123,10 +127,13 @@ def declares(text, name):
 def import_errors(text):
     errors = []
     for m in IMPORT_RE.finditer(text):
-        module = m.group(1)
-        if module == "Mathlib" or module.startswith(IMPORT_PREFIXES):
-            continue
-        errors.append("import of '%s' is not allowed" % module)
+        modules = m.group(1).split("--", 1)[0].split()
+        if not modules:
+            errors.append("an import line names no module")
+        for module in modules:
+            if module == "Mathlib" or module.startswith(IMPORT_PREFIXES):
+                continue
+            errors.append("import of '%s' is not allowed" % module)
     return errors
 
 
