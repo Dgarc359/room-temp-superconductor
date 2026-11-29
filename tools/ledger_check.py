@@ -608,12 +608,12 @@ MEASUREMENT_NAMES = {"zero_resistance": "zero resistance", "flux_expulsion": "fl
                      "heat_capacity": "a heat-capacity jump"}
 
 
-def wanted(claims):
-    """The open tasks the ledger itself shows, as (claim id, task), for files
-    that passed the offline check. Retracted claims are settled, and a
-    not-reproduced claim already has its answer, so only unreplicated claims
-    ask for replications; every unsettled claim asks for its unchecked
-    measurements."""
+def wanted_claims(claims):
+    """The open tasks the claim files show, as (claim id, task), for files that
+    passed the offline check. Retracted claims are settled, and a not-reproduced
+    claim already has its answer, so only unreplicated claims ask for
+    replications; every unsettled claim asks for its unchecked measurements and
+    for the definition of its Tc."""
     tasks = []
     # By id, which the site's copy of this rule also uses: file-name order differs
     # when one id is a prefix of another ("a-b.json" sorts before "a.json").
@@ -628,7 +628,54 @@ def wanted(claims):
             if o["measurements"][k] is None:
                 tasks.append((o["id"], "check whether the claim paper reports %s (measurements.%s is null)"
                               % (MEASUREMENT_NAMES[k], k)))
+        if o["tc_definition"] is None:
+            tasks.append((o["id"], "check how the claim paper defines its Tc (tc_definition is null)"))
     return tasks
+
+
+def wanted_predictions(predictions):
+    """The open tasks the prediction files show, as (prediction id, task), by id."""
+    tasks = []
+    for o in sorted(predictions.values(), key=lambda o: o["id"]):
+        if o["status"] == "retracted":
+            continue
+        if o["status"] in ("untested", "not-made"):
+            tasks.append((o["id"], "find a synthesis or a synthesis attempt, or an independent calculation"))
+        for k in STABILITY_KEYS:
+            if o["stability"][k] is None:
+                tasks.append((o["id"], "check whether the prediction paper reports %s stability (stability.%s is null)"
+                              % (k, k)))
+        if o["mu_star"] is None and o["method"] in ("eliashberg", "allen-dynes", "mcmillan"):
+            tasks.append((o["id"], "check which mu* the prediction paper uses (mu_star is null)"))
+    return tasks
+
+
+def wanted_extractions(claims, predictions, extractions, directories):
+    """The open tasks for papers, as (extraction key, task), by key. extractions is
+    {key: {extractor: object}} for the files that passed; directories is every key
+    that has a directory under extractions/."""
+    tasks = []
+    for key in sorted(extractions):
+        status = paper_status(extractions[key])
+        if status == "single":
+            tasks.append((key, "needs a second, independent extraction (do not open the existing one first)"))
+        elif status == "disputed":
+            tasks.append((key, "extractions disagree; a third extraction settles it"))
+    cited = set()
+    for o in claims.values():
+        cited.update(ref_key(s["ref"]) for s in o["sources"] if s["role"] in ("claim", "replication", "null-result"))
+    for o in predictions.values():
+        cited.update(ref_key(s["ref"]) for s in o["sources"] if s["role"] == "synthesis")
+    tasks += [(key, "needs a first extraction") for key in cited - set(directories)]
+    return sorted(tasks, key=lambda t: t[0])
+
+
+def wanted(claims, predictions, extractions, directories):
+    """Every open task as its Markdown checklist line, in three groups (claims,
+    predictions, extractions), each sorted by id or key."""
+    groups = (("claims", wanted_claims(claims)), ("predictions", wanted_predictions(predictions)),
+              ("extractions", wanted_extractions(claims, predictions, extractions, directories)))
+    return ["- [ ] %s/%s: %s" % (g, i, t) for g, tasks in groups for i, t in tasks]
 
 
 USAGE = ("usage: ledger_check.py [--online | --wanted] [ROOT]\n"
@@ -781,8 +828,11 @@ def main(argv):
     if want:
         for e in errs:
             print("error: " + e, file=sys.stderr)
-        for cid, task in wanted(claims):
-            print("- [ ] claims/%s: %s" % (cid, task))
+        directories = [n for n in os.listdir(os.path.join(root, "extractions"))
+                       if os.path.isdir(os.path.join(root, "extractions", n))] \
+            if os.path.isdir(os.path.join(root, "extractions")) else []
+        for line in wanted(claims, predictions, extractions, directories):
+            print(line)
         return 1 if errs else 0
     warns = []
     if online and claims:
