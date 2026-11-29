@@ -8,7 +8,8 @@ request; a file it refuses does not merge.
 `python3 tools/ledger_check.py --wanted` lists the open tasks the ledger itself
 shows: unreplicated claims that need an independent replication or a null
 result, and measurements nobody has checked in a claim paper yet. Each line is
-one small pull request. If you would rather not edit JSON, open a "Propose a
+one small pull request. If you run an agent on these tasks, read
+`docs/approaches.md` section 7 first. If you would rather not edit JSON, open a "Propose a
 claim or source" issue and a maintainer will turn it into a file.
 
 ## Add a claim

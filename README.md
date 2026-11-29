@@ -39,6 +39,14 @@ python3 -m unittest discover -s tests           # the checker's own tests
 
 See `CONTRIBUTING.md` for the file format and how to add a claim.
 
+## Where this is going
+
+- `docs/approaches.md`: the ways a crowd of contributors and their agents
+  could work on this problem, how each would be verified, and a proposed
+  order. Open for discussion.
+- `docs/lab-outreach.md`: an initial proposal for asking labs to run
+  independent replications of claims the ledger marks unreplicated.
+
 ## Licenses
 
 Code (`tools/`, `tests/`, `.github/`): Apache-2.0, in `LICENSE`.
