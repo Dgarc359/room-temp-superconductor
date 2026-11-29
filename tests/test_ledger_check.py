@@ -13,7 +13,7 @@ CHECKER = os.path.join(ROOT, "tools", "ledger_check.py")
 GOOD = {
     "id": "x-2020", "material": "X", "family": "other", "tc_k": 100, "tc_definition": None, "pressure_gpa": 0, "year": 2020,
     "status": "reproduced", "summary": "A test claim.",
-    "measurements": {"zero_resistance": True, "flux_expulsion": None, "heat_capacity": False},
+    "measurements": {"zero_resistance": True, "diamagnetism": True, "flux_expulsion": None, "heat_capacity": False},
     "sources": [
         {"role": "claim", "ref": "doi:10.1000/a", "title": "A", "year": 2020, "independent": False},
         {"role": "replication", "ref": "doi:10.1000/b", "title": "B", "year": 2021, "independent": True},

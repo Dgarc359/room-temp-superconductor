@@ -10,6 +10,7 @@
   "summary": "Films and pellets of silver particles in gold were reported to show vanishingly small resistance and diamagnetism at ambient conditions, with sample-specific transitions up to 286 K. A comment pointed to a repeated noise pattern in the published data, and no formal null result has been found.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

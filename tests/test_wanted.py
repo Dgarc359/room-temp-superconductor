@@ -11,7 +11,7 @@ lc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(lc)
 
 
-def claim(cid, sources, measured=(True, True, True), tc_definition="onset"):
+def claim(cid, sources, measured=(True, True, True, True), tc_definition="onset"):
     obj = {"id": cid, "tc_definition": tc_definition, "sources": [{"role": "claim", "ref": "doi:10.1/" + cid, "independent": False}] + sources,
            "measurements": dict(zip(lc.MEASUREMENTS, measured))}
     obj["status"] = lc.derive_status(obj["sources"])
@@ -38,12 +38,12 @@ class Wanted(unittest.TestCase):
         self.assertEqual([cid for cid, _ in lc.wanted_claims(claims)], ["a", "a-b"])
 
     def test_retracted_claims_ask_for_nothing(self):
-        self.assertEqual(lc.wanted_claims(claim("a", [{"role": "retraction", "independent": False}], (None, None, None))), [])
+        self.assertEqual(lc.wanted_claims(claim("a", [{"role": "retraction", "independent": False}], (None, None, None, None))), [])
 
     def test_each_unchecked_measurement_is_a_task(self):
-        got = lc.wanted_claims(claim("a", [rep(), rep()], (True, None, None)))
+        got = lc.wanted_claims(claim("a", [rep(), rep()], (True, True, None, None)))
         self.assertEqual([t.split("measurements.")[1] for _, t in got], ["flux_expulsion is null)", "heat_capacity is null)"])
-        self.assertEqual(lc.wanted_claims(claim("a", [rep(), rep()], (False, True, True))), [])
+        self.assertEqual(lc.wanted_claims(claim("a", [rep(), rep()], (False, True, True, True))), [])
 
     def test_unchecked_tc_definition_is_a_task_unless_retracted(self):
         got = lc.wanted_claims(claim("a", [rep(), rep()], tc_definition=None))

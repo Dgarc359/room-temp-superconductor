@@ -36,6 +36,16 @@ runs it with `python3 -I`, which leaves the script's directory off
 - A new required key, `tc_definition`: one of `onset`, `midpoint`,
   `zero-resistance`, `magnetization-onset`, `other`, or `null` (not checked
   yet). Every existing file gets `null`; nobody guesses.
+- `measurements` gains `diamagnetism`, between `zero_resistance` and
+  `flux_expulsion`. It is any diamagnetic transition: zero-field-cooled
+  shielding, ac susceptibility, or magnetization whose field history the
+  paper does not state. `flux_expulsion` is now only a field-cooled Meissner
+  expulsion that the paper states as such. A shielding signal and an
+  expulsion are different evidence, and one field cannot hold both
+  consistently. Its wanted task reads "check whether the claim paper reports
+  a diamagnetic transition (shielding, or field history not stated)
+  (measurements.diamagnetism is null)", and the flux task's name becomes
+  "flux expulsion (Meissner effect, field-cooled)".
 - The status rule is unchanged.
 
 **Scope** (goes in the README): a claim belongs in the ledger when it reports

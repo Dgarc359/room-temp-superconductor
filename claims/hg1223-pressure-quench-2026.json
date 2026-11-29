@@ -10,7 +10,8 @@
   "summary": "Reports 151 K at ambient pressure in Hg-1223 retained after a pressure quench from 10-30 GPa at 4.2 K, as an onset Tc from resistance curves in a diamond anvil cell. Zero resistance is not shown; a DC magnetization on one retrieved sample gives about 78% superconducting volume fraction with a lower Tc near 140 K. No independent replication is listed yet.",
   "measurements": {
     "zero_resistance": false,
-    "flux_expulsion": true,
+    "diamagnetism": true,
+    "flux_expulsion": false,
     "heat_capacity": false
   },
   "sources": [

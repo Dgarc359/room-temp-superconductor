@@ -55,7 +55,7 @@ The README says which claims belong in the ledger (its "Scope" section).
 | `year` | the year of the claim paper |
 | `status` | `retracted`, `reproduced`, `not-reproduced` or `unreplicated` |
 | `summary` | one or two sentences in your own words |
-| `measurements` | `zero_resistance`, `flux_expulsion`, `heat_capacity`: `true` if the claim paper reports it, `false` if it does not, `null` if nobody has checked yet |
+| `measurements` | `zero_resistance`, `diamagnetism`, `flux_expulsion`, `heat_capacity`: `true` if the claim paper reports it, `false` if it does not, `null` if nobody has checked yet. `diamagnetism` is any diamagnetic transition (zero-field-cooled shielding, ac susceptibility, or magnetization whose field history the paper does not state); `flux_expulsion` is only a field-cooled Meissner expulsion the paper states as such |
 | `sources` | the claim paper and every source about it |
 
 Each source:

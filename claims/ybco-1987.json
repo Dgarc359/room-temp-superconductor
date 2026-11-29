@@ -10,6 +10,7 @@
   "summary": "A mixed-phase Y-Ba-Cu-O ceramic became superconducting near 93 K at ambient pressure, the first material to do so above the boiling point of liquid nitrogen. Other groups soon made single-phase samples that confirmed it.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

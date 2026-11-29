@@ -10,6 +10,7 @@
   "summary": "The first iron-pnictide superconductor, an F-doped layered oxyarsenide with Tc near 26 K at ambient pressure. A high-pressure-synthesis sample from another group reached a higher Tc.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

@@ -10,6 +10,7 @@
   "summary": "A diamond-anvil-cell study of the yttrium-hydrogen system found superconductivity in YH9 up to about 243 K at 201 GPa, and in YH6 near 220 K at 183 GPa.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

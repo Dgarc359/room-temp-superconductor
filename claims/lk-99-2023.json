@@ -10,6 +10,7 @@
   "summary": "Preprints claimed superconductivity at or above 400 K at ambient pressure. Replications found none; a Cu2S impurity transition explains the reported resistance drop.",
   "measurements": {
     "zero_resistance": null,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

@@ -10,6 +10,7 @@
   "summary": "Claimed room-temperature superconductivity (288 K) at 267 GPa. Retracted by the journal in 2022.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": true,
     "heat_capacity": null
   },

@@ -10,6 +10,7 @@
   "summary": "Claimed superconductivity at 294 K near 1 GPa. Independent groups found none, and the journal retracted the paper in November 2023.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": true,
     "heat_capacity": true
   },

@@ -10,6 +10,7 @@
   "summary": "Resistance measurements on laser-heated calcium superhydride showed a superconducting transition near 215 K at about 172 GPa.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

@@ -10,6 +10,7 @@
   "summary": "Superconductivity near 250 K in lanthanum hydride at about 170 GPa, from resistance measurements.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

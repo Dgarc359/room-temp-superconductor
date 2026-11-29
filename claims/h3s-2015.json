@@ -10,6 +10,7 @@
   "summary": "Superconductivity at 203 K in compressed hydrogen sulfide, near 155 GPa, reported with resistance and magnetic measurements.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": true,
     "heat_capacity": null
   },

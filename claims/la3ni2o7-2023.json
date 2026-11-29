@@ -10,6 +10,7 @@
   "summary": "Resistance and susceptibility signatures of superconductivity near 80 K in a bilayer nickelate at about 14 GPa, taken as onset Tc. The paper did not show zero resistance. Groups with no shared authors have since reported superconductivity under pressure in other La3Ni2O7 samples, with zero resistance in later work.",
   "measurements": {
     "zero_resistance": false,
+    "diamagnetism": true,
     "flux_expulsion": false,
     "heat_capacity": false
   },

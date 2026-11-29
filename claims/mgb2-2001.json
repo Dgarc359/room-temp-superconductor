@@ -10,6 +10,7 @@
   "summary": "A simple binary boride was found to superconduct at 39 K at ambient pressure, well above the previous record for a conventional phonon-mediated superconductor. Several groups quickly measured it in their own samples.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": null,
     "heat_capacity": null
   },

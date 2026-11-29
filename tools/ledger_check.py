@@ -42,7 +42,7 @@ FAMILIES = ("hydride", "cuprate", "nickelate", "iron-based", "other")
 TC_DEFINITIONS = ("onset", "midpoint", "zero-resistance", "magnetization-onset", "other")
 STATUSES = ("retracted", "reproduced", "not-reproduced", "unreplicated")
 ROLES = ("claim", "replication", "null-result", "retraction", "comment")
-MEASUREMENTS = ("zero_resistance", "flux_expulsion", "heat_capacity")
+MEASUREMENTS = ("zero_resistance", "diamagnetism", "flux_expulsion", "heat_capacity")
 TOP_KEYS = ("id", "material", "family", "tc_k", "tc_definition", "pressure_gpa", "year", "status",
             "summary", "measurements", "sources")
 SOURCE_KEYS = ("role", "ref", "title", "year", "independent")
@@ -676,7 +676,9 @@ def online_check(files, gap=1.0):
     return errs, warns
 
 
-MEASUREMENT_NAMES = {"zero_resistance": "zero resistance", "flux_expulsion": "flux expulsion (Meissner effect)",
+MEASUREMENT_NAMES = {"zero_resistance": "zero resistance",
+                     "diamagnetism": "a diamagnetic transition (shielding, or field history not stated)",
+                     "flux_expulsion": "flux expulsion (Meissner effect, field-cooled)",
                      "heat_capacity": "a heat-capacity jump"}
 
 

@@ -10,6 +10,7 @@
   "summary": "Superconductivity above 130 K at ambient pressure in the Hg-Ba-Ca-Cu-O system; the ambient-pressure record for decades. Later work raised Tc above 150 K under pressure.",
   "measurements": {
     "zero_resistance": true,
+    "diamagnetism": null,
     "flux_expulsion": true,
     "heat_capacity": null
   },
