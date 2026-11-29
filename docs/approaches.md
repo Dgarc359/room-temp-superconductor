@@ -262,17 +262,22 @@ whether or not a lab ever replies, and each step creates the input the next
 one needs. C gives labs a list of targets. D gives C new entries. A and C
 together are the record a lab's result lands in.
 
-## 9. Decisions I need from you
+## 9. Decisions
 
-1. **Scope.** Should the repository stay near room temperature, or cover
-   every superconductor above some threshold (77 K?) and every prediction?
-   B only pays off at the wider scope.
-2. **Compute.** Is D in scope at all, and if so, as a separate repository?
-3. **Who runs the agents.** Contributors' own (cost on them, slower) or a
-   fleet you run (cost on you, a steady pace), or both, split by task type
-   as in section 6?
-4. **The first ask to labs.** Replication of an existing claim, or synthesis
-   of a predicted candidate? The first is a much easier ask.
+Made on 2026-11-29:
+
+1. **Scope: wider.** The goal is a room-temperature superconductor at ambient
+   pressure. In scope is anything that moves toward it: every claim at
+   Tc >= 77 K or one that set a record, and every theory prediction.
+   The rule is in `specs/ledger-v2.md` section 1.
+2. **Build:** A, B and C now, to the spec in `specs/ledger-v2.md`.
+3. **Compute:** D is in scope, designed in `distributed-compute.md`, and
+   piloted in its own repository.
+4. **Labs:** the maintainer does the outreach and signs every email. No
+   funding is offered until `sponsorship.md` is in place.
+
+Still open: who runs the agents (section 6, model 4), and the questions at
+the end of `distributed-compute.md` and `sponsorship.md`.
 
 ## 10. What changes in the repository per decision
 

@@ -37,8 +37,10 @@ redo work that has already been published.
   hears that the other exists (with permission). Neither sees the other's data
   before both have reported.
 
-What we do not offer, and should say plainly: funding. A replication costs a
-lab weeks of work and consumables. Section 7 is open on this.
+What we do not offer yet, and should say plainly: funding. A replication costs
+a lab weeks of work and consumables. Funding waits for sponsors, under the
+rules in `sponsorship.md` (paid for the work, whatever the result). Until
+then, the first email says there is no funding.
 
 ## 3. Who to approach
 
@@ -135,15 +137,14 @@ Raw data files, sample photos or images, the deviations log.
 
 ## 7. Open questions
 
-1. **Who signs the emails?** A real name and a contact address the project
-   is willing to make public.
-2. **Funding.** Labs may say yes more often with a small budget for
-   consumables. Options are crowdfunding a specific campaign, a
-   research-integrity grant, or nothing. Choose before the first email, since
-   the email has to say which.
-3. **Target order.** The Hg-1223 quench (easier measurements, a hazardous
+Settled: the maintainer signs every email; no funding for now (the plan for
+it is `sponsorship.md`).
+
+1. **A contact address** the project is willing to make public, for the
+   emails and for `LEDGER_MAILTO`.
+2. **Target order.** The Hg-1223 quench (easier measurements, a hazardous
    synthesis) or CaH6 (a large number of pressure-cell hours)?
-4. **Preregistration venue.** A tagged commit here is simplest. OSF is more
+3. **Preregistration venue.** A tagged commit here is simplest. OSF is more
    familiar to some labs.
 
 ## 8. Draft first email
@@ -167,8 +168,8 @@ ambiguities, and we would welcome your changes before anything is fixed.
 Whatever the outcome, the result would go into the ledger under your name, and
 a null result can be given a DOI on Zenodo if no journal wants it.
 
-We have no funding to offer <or: we can cover up to X for consumables>. I
-understand if this does not fit your plans, and I will not follow up more
+This is a volunteer project, and we have no funding to offer at this stage.
+I understand if this does not fit your plans, and I will not follow up more
 than once.
 
 Best regards,
