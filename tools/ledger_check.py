@@ -55,6 +55,16 @@ METHODS = ("eliashberg", "allen-dynes", "mcmillan", "ml", "other")
 PREDICTION_KEYS = ("id", "material", "family", "structure", "pressure_gpa", "predicted_tc_k", "method",
                    "mu_star", "stability", "year", "status", "summary", "claims", "sources")
 STABILITY_KEYS = ("thermodynamic", "dynamic")
+EXTRACTION_KEYS = ("ref", "title", "extractor", "samples")
+SAMPLE_KEYS = ("label", "material", "pressure_gpa", "field_t", "measurements")
+MEASUREMENT_KEYS = ("kind", "tc_k", "tc_definition", "location")
+MEASUREMENT_KINDS = ("resistance", "magnetization", "heat-capacity", "other")
+MAX_SAMPLES = 50
+MAX_READINGS = 50
+# Two records match when each pair of values is within max(floor, share x the larger one).
+PRESSURE_TOLERANCE = (1, 0.05)   # GPa, share
+FIELD_TOLERANCE = (0.1, 0.05)    # T, share
+TC_TOLERANCE = (1, 0.02)         # K, share
 # role -> (required extra source keys, optional extra source keys)
 PREDICTION_SOURCE_EXTRA = {"calculation": ((), ("computed_tc_k",)),
                            "synthesis": (("measured_tc_k",), ("lowest_t_k",))}
@@ -322,6 +332,156 @@ def check_prediction(name, obj, claim_ids=None):
     return errs
 
 
+def ref_key(ref):
+    """The extraction directory name for a paper: the ref lowercased, every run of
+    characters outside [a-z0-9] replaced by one '-', leading and trailing '-' removed."""
+    return re.sub(r"[^a-z0-9]+", "-", ref.lower()).strip("-")
+
+
+def check_extraction(name, obj):
+    """Errors for one parsed extraction file; name is its path under ROOT
+    (extractions/<key>/<extractor>.json)."""
+    errs = []
+    if not isinstance(obj, dict):
+        return ["%s: the file must hold one JSON object" % name]
+    check_keys(obj, EXTRACTION_KEYS, (), name, errs)
+    directory = os.path.basename(os.path.dirname(name))
+    stem = os.path.basename(name)[:-5]
+    ref = obj.get("ref")
+    if not isinstance(ref, str) or not (DOI_RE.match(ref) or ARXIV_RE.match(ref)):
+        errs.append("%s: ref must be doi:10.NNNN/... or arxiv:NNNN.NNNNN" % name)
+    elif ref_key(ref) != directory:
+        errs.append("%s: the directory must be named for the ref (%s)" % (name, ref_key(ref)))
+    if not text_ok(obj.get("title"), 300):
+        errs.append("%s: title must be the paper's title, at most 300 characters" % name)
+    ex = obj.get("extractor")
+    if not isinstance(ex, str) or not ID_RE.match(ex) or len(ex) > 64:
+        errs.append("%s: extractor must be your lowercase GitHub handle" % name)
+    elif ex != stem:
+        errs.append("%s: the file name must be the extractor plus .json (%s.json)" % (name, ex))
+    samples = obj.get("samples")
+    if not isinstance(samples, list) or not samples or len(samples) > MAX_SAMPLES:
+        errs.append("%s: samples must be a list of 1 to %d samples" % (name, MAX_SAMPLES))
+        return errs
+    for i, smp in enumerate(samples):
+        where = "%s samples[%d]" % (name, i)
+        if not isinstance(smp, dict):
+            errs.append("%s: must be an object" % where)
+            continue
+        check_keys(smp, SAMPLE_KEYS, (), where, errs)
+        if not text_ok(smp.get("label"), 60):
+            errs.append("%s: label must be the paper's name for the sample, at most 60 characters" % where)
+        if not text_ok(smp.get("material"), 120):
+            errs.append("%s: material must be a short text" % where)
+        for k in ("pressure_gpa", "field_t"):
+            if not is_number(smp.get(k)) or smp[k] < 0:
+                errs.append("%s: %s must be a number, 0 or more" % (where, k))
+        ms = smp.get("measurements")
+        if not isinstance(ms, list) or not ms or len(ms) > MAX_READINGS:
+            errs.append("%s: measurements must be a list of 1 to %d measurements" % (where, MAX_READINGS))
+            continue
+        for j, m in enumerate(ms):
+            w = "%s measurements[%d]" % (where, j)
+            if not isinstance(m, dict):
+                errs.append("%s: must be an object" % w)
+                continue
+            check_keys(m, MEASUREMENT_KEYS, (), w, errs)
+            if m.get("kind") not in MEASUREMENT_KINDS:
+                errs.append("%s: kind must be one of %s" % (w, ", ".join(MEASUREMENT_KINDS)))
+            tc = m.get("tc_k")
+            if tc is not None and (not is_number(tc) or tc <= 0):
+                errs.append("%s: tc_k must be a number of kelvin above 0, or null" % w)
+            if m.get("tc_definition") not in TC_DEFINITIONS:
+                errs.append("%s: tc_definition must be one of %s" % (w, ", ".join(TC_DEFINITIONS)))
+            if not text_ok(m.get("location"), 60):
+                errs.append("%s: location must say where in the paper, at most 60 characters" % w)
+    return errs
+
+
+def norm_label(label):
+    return " ".join(unicodedata.normalize("NFKC", label).lower().split())
+
+
+def records(obj):
+    """One record per measurement of a checked extraction, sorted:
+    (label, pressure_gpa, field_t, kind, tc_definition, tc_k)."""
+    out = [(norm_label(smp["label"]), smp["pressure_gpa"], smp["field_t"], m["kind"], m["tc_definition"], m["tc_k"])
+           for smp in obj["samples"] for m in smp["measurements"]]
+    return sorted(out, key=lambda r: (r[0], r[3], r[4], exact(r[1]), exact(r[2]), r[5] is not None,
+                                      exact(r[5]) if r[5] is not None else 0))
+
+
+def within(a, b, tolerance):
+    floor, share = tolerance
+    return abs(exact(a) - exact(b)) <= max(exact(floor), exact(share) * max(exact(a), exact(b)))
+
+
+def records_match(a, b):
+    """Whether two records describe the same reading (section 3.2 of the spec)."""
+    (la, pa, fa, ka, da, ta), (lb, pb, fb, kb, db, tb) = a, b
+    if la != lb or ka != kb or da != db:
+        return False
+    if not within(pa, pb, PRESSURE_TOLERANCE) or not within(fa, fb, FIELD_TOLERANCE):
+        return False
+    if ta is None or tb is None:
+        return ta is None and tb is None
+    return within(ta, tb, TC_TOLERANCE)
+
+
+def pair_records(a, b):
+    """Greedy one-to-one pairing of two sorted record lists: each record of a, in order,
+    takes the first unused match in b. Returns (pairs, unmatched in a, unmatched in b)."""
+    used, pairs, left_a = set(), [], []
+    for ra in a:
+        for i, rb in enumerate(b):
+            if i not in used and records_match(ra, rb):
+                used.add(i)
+                pairs.append((ra, rb))
+                break
+        else:
+            left_a.append(ra)
+    return pairs, left_a, [rb for i, rb in enumerate(b) if i not in used]
+
+
+def extractions_agree(a, b):
+    """a and b are two checked extraction objects."""
+    _, left_a, left_b = pair_records(records(a), records(b))
+    return not left_a and not left_b
+
+
+def paper_status(extractions):
+    """extractions: {extractor: object} for one paper. single, agreed or disputed."""
+    if len(extractions) < 2:
+        return "single"
+    names = sorted(extractions)
+    for i, x in enumerate(names):
+        for y in names[i + 1:]:
+            if extractions_agree(extractions[x], extractions[y]):
+                return "agreed"
+    return "disputed"
+
+
+def format_record(r):
+    label, p, f, kind, definition, tc = r
+    return "%r at %s GPa, %s T: %s %s Tc %s" % (label, p, f, kind, definition, "none" if tc is None else "%s K" % tc)
+
+
+def compare(extractions):
+    """The --compare report for {extractor: object}: one block per pair."""
+    names = sorted(extractions)
+    lines = []
+    for i, x in enumerate(names):
+        for y in names[i + 1:]:
+            _, left_x, left_y = pair_records(records(extractions[x]), records(extractions[y]))
+            if not left_x and not left_y:
+                lines.append("%s and %s: agree" % (x, y))
+                continue
+            lines.append("%s and %s: disagree" % (x, y))
+            lines += ["  only %s: %s" % (x, format_record(r)) for r in left_x]
+            lines += ["  only %s: %s" % (y, format_record(r)) for r in left_y]
+    return lines
+
+
 def load(path):
     with open(path, "rb") as f:
         raw = f.read(1 << 20)
@@ -471,7 +631,9 @@ def wanted(claims):
     return tasks
 
 
-USAGE = "usage: ledger_check.py [--online [--only PATH...] | --wanted] [ROOT]"
+USAGE = ("usage: ledger_check.py [--online | --wanted] [ROOT]\n"
+         "       ledger_check.py --online [ROOT] --only PATH...\n"
+         "       ledger_check.py --compare extractions/<key> [ROOT]")
 
 
 def list_json(root, sub, errs):
@@ -529,9 +691,41 @@ def load_predictions(root, claim_ids, errs):
     return good, len(names)
 
 
+def load_extractions(root, errs, only_key=None):
+    """({key: {extractor: object}}, file count) for the extraction files that pass the offline
+    check. Every directory under extractions/ is one paper. A directory whose files all fail
+    is left out of the result; the errors say why."""
+    good, count = {}, 0
+    d = os.path.join(root, "extractions")
+    try:
+        entries = sorted(os.listdir(d))
+    except OSError:
+        return good, count
+    for key in entries:
+        if key.startswith(".") or (only_key is not None and key != only_key):
+            continue
+        if not os.path.isdir(os.path.join(d, key)):
+            errs.append("extractions/%s: only directories, one per paper, belong in extractions/" % key)
+            continue
+        names = list_json(root, "extractions/" + key, errs)
+        count += len(names)
+        for n in names:
+            path = "extractions/%s/%s" % (key, n)
+            try:
+                obj = load(os.path.join(root, path))
+            except (ValueError, UnicodeDecodeError) as e:
+                errs.append("%s: not valid JSON: %s" % (path, e))
+                continue
+            e = check_extraction(path, obj)
+            errs += e
+            if not e:
+                good.setdefault(key, {})[obj["extractor"]] = obj
+    return good, count
+
+
 def main(argv):
     online = want = False
-    only, root = None, None
+    only, root, compare_dir = None, None, None
     args = list(argv)
     while args:
         a = args.pop(0)
@@ -539,6 +733,8 @@ def main(argv):
             online = True
         elif a == "--wanted":
             want = True
+        elif a == "--compare" and args and not args[0].startswith("-"):
+            compare_dir = args.pop(0)
         elif a == "--only":
             only = []
             while args and not args[0].startswith("-"):
@@ -548,7 +744,8 @@ def main(argv):
             return 2
         else:
             root = a
-    if (online and want) or (only is not None and (not online or not only)):
+    if (online and want) or (only is not None and (not online or not only)) or \
+            (compare_dir is not None and (online or want)):
         print(USAGE, file=sys.stderr)
         return 2
     root = root if root is not None else "."
@@ -566,9 +763,21 @@ def main(argv):
         print("%s has no claims/ directory; is it the ledger's root?" % root, file=sys.stderr)
         return 2
     errs = []
+    if compare_dir is not None:
+        parts = os.path.normpath(compare_dir).split(os.sep)
+        if len(parts) != 2 or parts[0] != "extractions" or not os.path.isdir(os.path.join(root, *parts)):
+            print("--compare takes one extraction directory under ROOT, as in extractions/<key>", file=sys.stderr)
+            return 2
+        got, _ = load_extractions(root, errs, parts[1])
+        for e in errs:
+            print("error: " + e)
+        for line in compare(got.get(parts[1], {})) or ["fewer than two valid extractions: nothing to compare"]:
+            print(line)
+        return 1 if errs else 0
     claims, n_claims = load_claims(root, errs)
     claim_ids = {n[:-5] for n in os.listdir(os.path.join(root, "claims")) if n.endswith(".json")}
     predictions, n_predictions = load_predictions(root, claim_ids, errs)
+    extractions, n_extractions = load_extractions(root, errs)
     if want:
         for e in errs:
             print("error: " + e, file=sys.stderr)
@@ -583,8 +792,8 @@ def main(argv):
         print("warning: " + w)
     for e in errs:
         print("error: " + e)
-    print("%d claim files, %d prediction files, %d errors%s"
-          % (n_claims, n_predictions, len(errs), " (online)" if online else ""))
+    print("%d claim files, %d prediction files, %d extraction files, %d errors%s"
+          % (n_claims, n_predictions, n_extractions, len(errs), " (online)" if online else ""))
     return 1 if errs else 0
 
 
