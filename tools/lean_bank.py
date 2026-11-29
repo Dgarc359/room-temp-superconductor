@@ -45,6 +45,13 @@ THEOREM_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(\.[A-Za-z_][A-Za-z0-9_']*)+$"
 IMPORT_RE = re.compile(r"^[ \t]*(?:(?:public|private|meta)[ \t]+)*import(?:[ \t]+all)?\b(.*)$",
                        re.MULTILINE)
 DECL_RE = re.compile(r"^(?:theorem|lemma)\s+([^\s(\[{:]+)", re.MULTILINE)
+# A definition in a problem file. Every definition a statement uses belongs in
+# lean/Rtsc/Defs, which is frozen and shared by the problem and its solution.
+DEFINITION_RE = re.compile(
+    r"^[ \t]*(?:@\[[^\]\n]*\][ \t]*)?(?:(?:noncomputable|private|protected|partial|nonrec)[ \t]+)*"
+    r"(def|abbrev|instance|structure|inductive|class|axiom|opaque)\b",
+    re.MULTILINE,
+)
 WITHDRAWN_RE = re.compile(r"^([ABCD][0-9]{2}) (.{1,200})$")
 
 HEADER_KEYS = ("id", "title", "tier", "theorems")
@@ -100,6 +107,36 @@ def strip_header(text):
     if has_header_shape(lines):
         return "\n".join(lines[HEADER_LINES:])
     return text
+
+
+def strip_comments(text):
+    """The text with Lean comments blanked out: `--` to the end of the line, and
+    `/- ... -/` blocks, which nest. Newlines are kept, so lines stay where they were.
+    Declaration checks read this text, so a commented-out declaration does not
+    count and a comment line starting with a keyword is not a declaration. The
+    banned-word and `sorry` checks read the raw text and stay strict."""
+    out = []
+    depth = 0
+    i, n = 0, len(text)
+    while i < n:
+        two = text[i:i + 2]
+        if depth == 0 and two == "--":
+            while i < n and text[i] != "\n":
+                out.append(" ")
+                i += 1
+        elif two == "/-":
+            depth += 1
+            out.append("  ")
+            i += 2
+        elif depth > 0 and two == "-/":
+            depth -= 1
+            out.append("  ")
+            i += 2
+        else:
+            ch = text[i]
+            out.append(ch if depth == 0 or ch == "\n" else " ")
+            i += 1
+    return "".join(out)
 
 
 def parse_header(text):
@@ -198,12 +235,15 @@ def check_problem(root, filename, errors, problems, seen_ids):
         ok = False
 
     body = strip_header(text)
+    code = strip_comments(body)
     for t in theorems:
-        if THEOREM_RE.match(t) and not declares(body, t):
+        if THEOREM_RE.match(t) and not declares(code, t):
             err("listed theorem %s is not declared as 'theorem %s' at the start of a line" % (t, t))
-    for m in DECL_RE.finditer(body):
+    for m in DECL_RE.finditer(code):
         if m.group(1) not in theorems:
             err("declares %s, which the header does not list" % m.group(1))
+    for m in DEFINITION_RE.finditer(code):
+        err("declares a %s; definitions a problem uses belong in lean/Rtsc/Defs" % m.group(1))
     if re.search(r"\bsorry\b", body) is None:
         err("a problem file must contain sorry")
     for msg in import_errors(text):
@@ -230,6 +270,7 @@ def check_solution(root, filename, errors, problems_by_name):
         err("cannot read: %s" % e)
         return
     body = strip_header(text)
+    code = strip_comments(body)
     for pattern, flags, word in BANNED_IN_SOLUTIONS:
         if re.search(pattern, body, flags):
             err("banned word: %s" % word)
@@ -237,7 +278,7 @@ def check_solution(root, filename, errors, problems_by_name):
         err(msg)
     if problem is not None:
         for t in problem.theorems:
-            if not declares(body, t):
+            if not declares(code, t):
                 err("does not declare the problem's theorem %s" % t)
 
 

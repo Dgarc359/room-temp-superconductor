@@ -79,7 +79,10 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 - **Imports:** every import line names a `Mathlib` module or an `Rtsc.Defs`
   module, and nothing else.
 - **Declarations:** every listed theorem is declared at the start of a line as
-  `theorem <full name>`. The file declares no other `theorem` or `lemma`.
+  `theorem <full name>`. The file declares no other `theorem` or `lemma`, and no
+  definition (`def`, `abbrev`, `instance`, `structure`, `inductive`, `class`,
+  `axiom`, `opaque`): every definition a statement uses is in `Rtsc/Defs`,
+  frozen and shared by the problem and its solution.
 - **Proofs:** the file contains `sorry`, since its proofs are the open part.
 - **Frozen once merged:** a problem file never changes after it is merged. A
   flawed problem is withdrawn by appending its id to `withdrawn.txt`, and its

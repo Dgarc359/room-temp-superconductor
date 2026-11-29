@@ -193,6 +193,33 @@ class HeaderTests(BankCase):
         extra = "theorem Rtsc.t : True := by\n  sorry\nlemma helper : True := by\n  sorry\n"
         self.check(make_problem(body=extra), "declares helper")
 
+    def test_definitions_belong_in_defs(self):
+        for line, word in [("def Rtsc.k : Nat := 3", "def"),
+                           ("noncomputable def Rtsc.k : Nat := 3", "def"),
+                           ("@[simp] abbrev Rtsc.k : Nat := 3", "abbrev"),
+                           ("  instance : Inhabited Nat := ⟨0⟩", "instance"),
+                           ("structure Rtsc.S where", "structure"),
+                           ("axiom Rtsc.ax : False", "axiom")]:
+            self.check(make_problem(extra=line + "\n"), "declares a %s; definitions" % word)
+
+    def test_keywords_in_comments_are_not_declarations(self):
+        body = ("/-- A crystal\nstructure with no imaginary mode.\ndef-like words here. -/\n"
+                "-- lemma helper : True\n/- nested /- theorem Rtsc.zz : True -/ still comment -/\n"
+                "theorem Rtsc.t : True := by\n  sorry\n")
+        self.put("lean/Problems/A01Test.lean", make_problem(body=body))
+        self.write_readme()
+        self.assertEqual(self.errors(), [])
+
+    def test_commented_out_theorem_is_not_declared(self):
+        self.check(make_problem(body="/-\ntheorem Rtsc.t : True := by\n  sorry\n-/\n"),
+                   "listed theorem Rtsc.t is not declared")
+
+    def test_definition_words_inside_names_are_fine(self):
+        self.put("lean/Problems/A01Test.lean", make_problem(
+            body="theorem Rtsc.t (definition : Nat) : True := by\n  sorry\n"))
+        self.write_readme()
+        self.assertEqual(self.errors(), [])
+
     def test_missing_sorry(self):
         self.check(make_problem(body="theorem Rtsc.t : True := trivial\n"), "must contain sorry")
 
