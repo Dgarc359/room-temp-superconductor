@@ -1,0 +1,28 @@
+name: Take a task
+description: Say you are working on one of the open tasks that `ledger_check.py --wanted` lists, so nobody else does the same one.
+title: "Task: "
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run `python3 tools/ledger_check.py --wanted` and pick a line. One task per issue. If an issue for the task is already open, comment on it instead.
+  - type: input
+    id: wanted_line
+    attributes:
+      label: The task
+      description: "Paste the line from --wanted, for example: - [ ] extractions/doi-10-1038-nature14964: needs a second, independent extraction (do not open the existing one first)"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything a maintainer should know, such as that an agent will do the work. For a second extraction, do not look at the existing one.
+  - type: checkboxes
+    id: seven_days
+    attributes:
+      label: The 7-day rule
+      options:
+        - label: I understand that my claim on this task lapses after 7 days without a pull request, and that anyone may then take it.
+          required: true

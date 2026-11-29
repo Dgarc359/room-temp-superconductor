@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "If you use this ledger, please cite it as below."
+title: "room-temp-superconductor: an open, checkable ledger of superconductivity claims, predictions and extractions"
+type: dataset
+authors:
+  - name: "room-temp-superconductor contributors"
+license: CC-BY-4.0
