@@ -122,8 +122,9 @@ For each prediction that is not retracted:
 
 - `untested` or `not-made`: "find a synthesis or a synthesis attempt, or an
   independent calculation"
-- `stability.thermodynamic` / `stability.dynamic` null: "check whether the
-  prediction paper reports thermodynamic (or dynamic) stability (stability.X is null)"
+- `stability.thermodynamic` null: "check whether the prediction paper reports
+  thermodynamic stability (stability.thermodynamic is null)"; and the same
+  task with "dynamic" for `stability.dynamic`. These are two separate tasks.
 - `mu_star` null and `method` is one of `eliashberg`, `allen-dynes`,
   `mcmillan`: "check which mu* the prediction paper uses (mu_star is null)"
 
@@ -181,9 +182,21 @@ and `tc_definition` are equal, pressures are within max(1 GPa, 5%), fields
 are within max(0.1 T, 5%), and either both `tc_k` are null or they are within
 max(1 K, 2%). Percentages are taken of the larger of the two values.
 
-Two extractions **agree** when there is a one-to-one pairing of their records
-in which every pair matches. Pair greedily, in sorted order, each record with
-the first unused match.
+Two extractions **agree** when they have the same number of records and there
+is a one-to-one pairing of their records in which every pair matches (a
+perfect matching).
+
+- Compute the pairing as a maximum bipartite matching using augmenting paths.
+  Only records with equal (normalized label, `kind`, `tc_definition`) can
+  match, so run it within each such group.
+- A greedy pass is not enough. Matching within a tolerance is not transitive,
+  so greedy can miss a perfect matching that exists, and its answer then
+  depends on which file comes first. The matching makes "agree" symmetric in
+  the two files by construction.
+- "Within" is inclusive (`<=`) for every tolerance in this spec.
+- `--compare` lists the records a maximum matching leaves unmatched on each
+  side. They are sorted by (normalized label, pressure_gpa, field_t, kind,
+  tc_definition, tc_k with null first).
 
 ### 3.3 Status per paper (derived, never stored)
 
@@ -202,7 +215,12 @@ unmatched on each side.
 - every `disputed` paper: "extractions disagree; a third extraction settles it"
 - every `ref` of a `claim`, `replication` or `null-result` source of a claim,
   and of a `prediction`'s `synthesis` source, with no extraction directory:
-  "needs a first extraction"
+  "needs a first extraction". This includes the sources of retracted claims,
+  and `synthesis` sources whose `measured_tc_k` is null.
+
+There is at most one task per paper (key). Within a prediction, tasks come in
+the order of the list in 2.3, and within a claim, the tc_definition task comes
+last.
 
 ## 4. `--wanted` output
 
