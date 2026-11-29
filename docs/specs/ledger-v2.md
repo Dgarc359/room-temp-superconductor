@@ -243,8 +243,12 @@ part of the interface: the site reproduces it word for word.
 ## 5. Online check
 
 - It resolves the references of predictions and extractions as well as claims.
-  For an extraction, the ref must resolve and the title must match, with a
-  warning on a mismatch just as for claims.
+  For an extraction, the ref must resolve and the title must match, just as
+  for claims.
+- Titles are compared as normalized strings (`difflib` ratio). Below 0.5 is an
+  error: the ref points at another paper, which is what a made-up source with
+  a real DOI looks like. From 0.5 to 0.85 is a warning (formatting, a
+  subtitle).
 - The `User-Agent` gains ` (mailto:ADDRESS)` when the environment variable
   `LEDGER_MAILTO` is set (Crossref's polite pool). It is never hard-coded.
 - CI: on `pull_request`, `--online --only` runs on the files the PR changed

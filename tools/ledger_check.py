@@ -12,8 +12,9 @@ its stated status must equal the status the rules derive from its sources:
 --online also looks up every DOI (api.crossref.org) and arXiv id
 (export.arxiv.org) and fails when a reference does not resolve, when a source
 marked independent shares an author with the claim paper, or when Crossref
-marks the claim paper retracted and the file lists no retraction. A title that
-differs from the registered one is a warning.
+marks the claim paper retracted and the file lists no retraction. A title far
+from the registered one (similarity below TITLE_MISMATCH) is an error, since the
+ref then points at another paper; a smaller difference is a warning.
 
 --wanted prints the open tasks the ledger shows, one Markdown checklist line
 each: unreplicated claims that need an independent replication or a null
@@ -47,6 +48,8 @@ TOP_KEYS = ("id", "material", "family", "tc_k", "tc_definition", "pressure_gpa",
 SOURCE_KEYS = ("role", "ref", "title", "year", "independent")
 SOURCE_OPTIONAL = ("note",)
 MAX_SOURCES = 50
+TITLE_CLOSE = 0.85     # below this similarity to the registered title: a warning (formatting, a subtitle)
+TITLE_MISMATCH = 0.5   # below this: an error, the ref points at another paper
 PREDICTION_TOLERANCE = 0.2   # a synthesis confirms a prediction within this share of the predicted Tc
 NOT_STATED = "not-stated"     # mu_star: the paper gives no mu*
 NOT_REPORTED = "not-reported" # stability: the paper does not say
@@ -654,7 +657,10 @@ def online_check(files, gap=1.0):
                 continue
             title, authors = got
             ratio = difflib.SequenceMatcher(None, norm_title(s["title"]), norm_title(title)).ratio()
-            if ratio < 0.85:
+            if ratio < TITLE_MISMATCH:
+                errs.append("%s: %s is registered as another paper, %r: the ref or the title is wrong"
+                            % (name, s["ref"], title[:160]))
+            elif ratio < TITLE_CLOSE:
                 warns.append("%s: %s title differs from the registered one: %r" % (name, s["ref"], title[:160]))
             if s["role"] == primary:
                 primary_authors = set(authors)

@@ -71,10 +71,22 @@ class Online(unittest.TestCase):
         for ref in ("missing", "missing2", "missing3"):
             self.assertIn("doi:10.1000/%s does not resolve" % ref, text)
 
-    def test_title_mismatch_is_a_warning_for_extractions_too(self):
+    def test_a_title_of_another_paper_is_an_error(self):
+        # A real ref with a made-up or wrong title is how a hallucinated source looks.
         e = ext()
-        e["title"] = "A wholly different title"
+        e["title"] = "Superconductivity in an unrelated compound"
         errs, warns = check({ext_path(): e})
+        self.assertEqual(len(errs), 1, (errs, warns))
+        self.assertIn("is registered as another paper", errs[0])
+
+    def test_a_nearly_matching_title_is_a_warning(self):
+        lc.TITLE_CLOSE, saved = 0.99, lc.TITLE_CLOSE
+        try:
+            e = ext()
+            e["title"] = "A papers"           # ratio about 0.93 against "A paper"
+            errs, warns = check({ext_path(): e})
+        finally:
+            lc.TITLE_CLOSE = saved
         self.assertEqual(errs, [])
         self.assertEqual(len(warns), 1)
         self.assertIn("title differs", warns[0])
