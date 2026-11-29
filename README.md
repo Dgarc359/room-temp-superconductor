@@ -11,6 +11,12 @@ one person's or agent's reading of one paper is one file under
 on every pull request and derives each status from the cited sources. A file
 whose stated status disagrees with its sources does not merge.
 
+A second part, the Lean problem bank (`lean/`), holds the mathematics the
+screening of candidate materials relies on, stated in Lean 4 and waiting for
+proofs: phonon stability, the convex hull, the Tc formulas and BCS theory.
+Proofs are costly to find and cheap to check, so anyone can spend their own
+compute on a problem, and CI's Lean kernel decides.
+
 This repository does no lab work and confirms no material. A superconductor is
 established in a lab, by several groups, on raw data. What this repository can
 do is keep the record of claims and replications straight, with a link for
@@ -90,11 +96,15 @@ prediction or an extraction.
   independent replications of claims the ledger marks unreplicated.
 - `docs/specs/ledger-v2.md`: the file formats and rules for claims,
   predictions and extractions. The checker and the site both follow it.
+- `lean/README.md`: the Lean problem bank and how to solve a problem;
+  `docs/specs/lean-problems.md` is its spec.
+- `docs/learn/phonons.md`: the physics and mathematics of phonon
+  calculations, from linear algebra and calculus, with a runnable example.
 - `docs/distributed-compute.md`: architectures for distributed screening of
   candidate materials.
 - `docs/sponsorship.md`: a plan for sponsors and lab funding.
 
 ## Licenses
 
-Code (`tools/`, `tests/`, `.github/`): Apache-2.0, in `LICENSE`.
+Code (`tools/`, `tests/`, `.github/`, `lean/`): Apache-2.0, in `LICENSE`.
 Data (`claims/`, `predictions/`, `extractions/`): CC BY 4.0, in `LICENSE-DATA`.

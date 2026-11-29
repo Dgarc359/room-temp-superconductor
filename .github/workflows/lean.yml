@@ -1,7 +1,8 @@
 # The Lean problem bank (docs/specs/lean-problems.md, section 7).
 #
-# Job `text` runs the text checks of tools/lean_bank.py; on a pull request it
-# also checks that frozen files are untouched. Job `lean` builds the problems
+# Job `text` runs the text checks of tools/lean_bank.py and the statement
+# checks of tools/lean_statement_checks.py; on a pull request it also checks
+# that frozen files are untouched. Job `lean` builds the problems
 # and has `lake comparator` judge each changed solution (every solution on
 # main). It skips itself while lean/lakefile.toml does not exist.
 #
@@ -14,10 +15,10 @@ name: lean
 
 on:
   pull_request:
-    paths: ["lean/**", "tools/lean_bank.py", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "tools/lean_bank.py", "tools/lean_statement_checks.py", ".github/workflows/lean.yml"]
   push:
     branches: [main]
-    paths: ["lean/**", "tools/lean_bank.py", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "tools/lean_bank.py", "tools/lean_statement_checks.py", ".github/workflows/lean.yml"]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +39,8 @@ jobs:
           fetch-depth: 0
       - name: Validate the bank
         run: python3 -I tools/lean_bank.py .
+      - name: Statements' facts hold (numerically, and exactly for tier C)
+        run: python3 -I tools/lean_statement_checks.py .
       - name: Frozen files are unchanged
         if: github.event_name == 'pull_request'
         env:

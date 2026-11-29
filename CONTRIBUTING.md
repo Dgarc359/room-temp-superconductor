@@ -1,7 +1,8 @@
 # Contributing
 
-One pull request adds or updates one claim, one prediction or one extraction.
-CI runs the checker on every pull request; a file it refuses does not merge.
+One pull request adds or updates one claim, one prediction or one extraction,
+or solves one Lean problem. CI runs the checker on every pull request; a file
+it refuses does not merge.
 
 ## What's wanted
 
@@ -15,6 +16,11 @@ shows, one checklist line each, in three groups:
   values nobody has looked up in the prediction paper.
 - `extractions/<paper>`: papers that need a first extraction, a second one, or
   a third to settle a dispute.
+
+`python3 tools/lean_bank.py --wanted` lists the open problems of the Lean
+problem bank (`lean/README.md`): statements about phonon stability, the convex
+hull, the Tc formulas and BCS theory that need a proof. Some are warm-ups; the
+tier C and D problems need a lot of compute or a lot of mathematics.
 
 Each line is one small pull request. If you run an agent on these tasks, read
 `docs/approaches.md` section 7 first. If you would rather not edit JSON, open a
@@ -170,6 +176,22 @@ bigger of the two limits applies.
 If the two disagree, the paper is `disputed`. Do not edit anyone else's file:
 a third extraction settles it.
 
+## Prove a Lean problem
+
+`lean/README.md` lists the problems and the steps: install elan, copy
+`lean/Problems/<Name>.lean` to `lean/Solutions/<Name>.lean`, replace each
+`sorry` with a proof without changing any statement, and check it with
+`lake comparator`. The pull request changes only your solution file and the
+problem table in `lean/README.md` (and, for a proof too costly for CI, its
+kernel export under `lean/exports/`). Proofs found by agents and provers are
+welcome: the kernel judges the proof. Say in the pull request what produced it.
+
+If a statement looks wrong, open an issue instead of a pull request. Problems
+are never edited once merged; a flawed one is withdrawn and replaced.
+
+To learn the physics behind the phonon problems, start with
+`docs/learn/phonons.md`.
+
 ## Rules
 
 - Every number comes from a cited paper. Write summaries and notes in your own
@@ -178,6 +200,8 @@ a third extraction settles it.
   for it and did not find it. Commentary and theory go under `comment`, which
   does not change the status.
 - Credit for a pull request goes to its author.
-- A pull request that changes anything outside `claims/`, `predictions/` and
-  `extractions/` (the checker, tests, workflows) gets a line-by-line review
-  before its CI result counts; see `SECURITY.md`.
+- A pull request that changes anything outside `claims/`, `predictions/`,
+  `extractions/`, `lean/Solutions/`, `lean/exports/` and the problem table in
+  `lean/README.md` (the checkers, tests, workflows, Lean problems and
+  definitions) gets a line-by-line review before its CI result counts; see
+  `SECURITY.md`.

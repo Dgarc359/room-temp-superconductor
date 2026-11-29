@@ -218,7 +218,10 @@ compute. Before a problem is proposed:
 
 1. **Truth:** the statement is a known result, or checked numerically. The
    numbers for tier C instances must have been checked exactly, for example
-   by a rational root count. A plot is not enough.
+   by a rational root count. A plot is not enough. The checks live in
+   `tools/lean_statement_checks.py`, which CI runs: a new problem adds its
+   check there. Tier C checks read the instance from the problem file itself,
+   so the checked numbers are the stated ones.
 2. **Junk values:** Lean's division by zero gives 0, and so do `Real.log` of a
    number <= 0 and `Real.sqrt` of a negative number. The hypotheses must rule
    these out wherever they would make the statement say something else.
