@@ -490,8 +490,22 @@ def load(path):
 
 # --- online lookups -------------------------------------------------------------------------
 
+MAILTO_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+
+
+def user_agent():
+    """USER_AGENT, plus ' (mailto:ADDRESS)' when LEDGER_MAILTO is set, which puts the
+    requests in Crossref's polite pool. The address comes only from the environment."""
+    mail = os.environ.get("LEDGER_MAILTO", "").strip()
+    if not mail:
+        return USER_AGENT
+    if not MAILTO_RE.match(mail):
+        raise ValueError("LEDGER_MAILTO must be one e-mail address")
+    return "%s (mailto:%s)" % (USER_AGENT, mail)
+
+
 def http_get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(url, headers={"User-Agent": user_agent()})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read(4 << 20)
 
@@ -562,26 +576,42 @@ def arxiv_batch(ids):
     return out
 
 
-def online_check(claims, gap=1.0):
-    """claims: {name: obj} of files that passed offline. Returns (errors, warnings)."""
+def online_sources(path, obj):
+    """(sources, role of the primary source) of a checked file, whichever directory it is in.
+    The primary source is the paper the file is about: the claim paper of a claim, the
+    prediction paper of a prediction. An extraction has one source, its paper, and no primary."""
+    top = path.split("/")[0]
+    if top == "claims":
+        return obj["sources"], "claim"
+    if top == "predictions":
+        return obj["sources"], "prediction"
+    return [{"role": "extraction", "ref": obj["ref"], "title": obj["title"], "independent": False}], None
+
+
+def online_check(files, gap=1.0):
+    """files: {path under ROOT: object} of files that passed offline. Every reference must
+    resolve; a source marked independent must share no author with the primary source; the
+    primary source must not be marked retracted by Crossref unless the file says so.
+    Returns (errors, warnings)."""
     errs, warns, cache = [], [], {}
-    arx = sorted({s["ref"][6:] for o in claims.values() for s in o["sources"] if s["ref"].startswith("arxiv:")})
+    items = {path: online_sources(path, o) for path, o in files.items()}
+    arx = sorted({s["ref"][6:] for srcs, _ in items.values() for s in srcs if s["ref"].startswith("arxiv:")})
     try:
         for k, v in arxiv_batch(arx).items():
             cache["arxiv:" + k] = v
     except Exception as e:  # network or parse failure: every arXiv ref below then fails to resolve
         warns.append("arXiv lookup failed: %s" % type(e).__name__)
-    for o in claims.values():
-        for s in o["sources"]:
+    for srcs, _ in items.values():
+        for s in srcs:
             if s["ref"].startswith("doi:") and s["ref"] not in cache:
                 try:
                     cache[s["ref"]] = crossref(s["ref"][4:])
                 except Exception as e:
                     cache[s["ref"]] = e
                 time.sleep(gap)
-    for name, o in sorted(claims.items()):
-        claim_authors = set()
-        for s in o["sources"]:
+    for name, (srcs, primary) in sorted(items.items()):
+        primary_authors = set()
+        for s in srcs:
             got = cache.get(s["ref"])
             if not isinstance(got, tuple):
                 errs.append("%s: %s does not resolve (%s)" % (name, s["ref"], type(got).__name__ if got else "not found"))
@@ -590,17 +620,17 @@ def online_check(claims, gap=1.0):
             ratio = difflib.SequenceMatcher(None, norm_title(s["title"]), norm_title(title)).ratio()
             if ratio < 0.85:
                 warns.append("%s: %s title differs from the registered one: %r" % (name, s["ref"], title[:160]))
-            if s["role"] == "claim":
-                claim_authors = set(authors)
-                if title.strip().lower().startswith("retracted article") and o["status"] != "retracted":
+            if s["role"] == primary:
+                primary_authors = set(authors)
+                if title.strip().lower().startswith("retracted article") and files[name]["status"] != "retracted":
                     errs.append("%s: Crossref marks %s retracted, but no source has role retraction" % (name, s["ref"]))
-        for s in o["sources"]:
+        for s in srcs:
             got = cache.get(s["ref"])
             if s["independent"] and isinstance(got, tuple):
-                shared = sorted({b for b in got[1] for a in claim_authors if same_author(a, b)})
+                shared = sorted({b for b in got[1] for a in primary_authors if same_author(a, b)})
                 if shared:
-                    errs.append("%s: %s is marked independent but shares authors with the claim paper: %s"
-                                % (name, s["ref"], ", ".join(author_name(k) for k in shared)))
+                    errs.append("%s: %s is marked independent but shares authors with the %s paper: %s"
+                                % (name, s["ref"], primary, ", ".join(author_name(k) for k in shared)))
     return errs, warns
 
 
@@ -835,9 +865,25 @@ def main(argv):
             print(line)
         return 1 if errs else 0
     warns = []
-    if online and claims:
-        e, warns = online_check(claims)
-        errs += e
+    if online:
+        try:
+            user_agent()
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 2
+        every = {**claims, **predictions}
+        for key, by_extractor in extractions.items():
+            for ex, o in by_extractor.items():
+                every["extractions/%s/%s.json" % (key, ex)] = o
+        if only is not None:
+            chosen = {os.path.normpath(p).replace(os.sep, "/") for p in only}
+            warns += ["%s: not a checked file under claims/, predictions/ or extractions/, skipped" % p
+                      for p in sorted(chosen - set(every))]
+            every = {p: o for p, o in every.items() if p in chosen}
+        if every:
+            e, warns2 = online_check(every)
+            errs += e
+            warns += warns2
     for w in warns:
         print("warning: " + w)
     for e in errs:

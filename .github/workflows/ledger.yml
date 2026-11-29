@@ -1,16 +1,21 @@
-# Checks every claim file on every pull request and on main.
+# Checks every ledger file (claims/, predictions/, extractions/) on every pull
+# request and on main, and looks up their references online.
 #
 # Locked down: the job token can only read, no secrets are used, checkout is
 # pinned to a full commit and keeps no credentials, and nothing is installed:
 # the runner's own python3 runs the standard-library checker. pull_request
 # (never pull_request_target) runs a fork's PR without access to this repo's
-# secrets or a write token.
+# secrets or a write token. Nothing from the event is interpolated into a
+# script: values reach the run step through env.
 name: ledger
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Weekly, Monday 05:17 UTC: references can go stale (a paper retracted).
+    - cron: "17 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -30,17 +35,38 @@ jobs:
           persist-credentials: false
       - name: Checker tests
         run: python3 -I -m unittest discover -s tests -v
-      - name: Check every claim file
-        run: python3 -I tools/ledger_check.py claims
+      - name: Check every ledger file
+        run: python3 -I tools/ledger_check.py .
 
   # Looks up every DOI and arXiv id: a reference must resolve, and a source
-  # marked independent must share no author with the claim paper.
+  # marked independent must share no author with the claim or prediction paper.
+  # A pull request resolves only the files it changed, and skips this job's
+  # lookup when it changed none; a push to main, a manual run and the weekly
+  # schedule resolve every file.
   sources:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The pull request diff needs the base commit's history.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
           persist-credentials: false
-      - name: Resolve every source
-        run: python3 -I tools/ledger_check.py --online claims
+      - name: Resolve the references
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # Optional repository variable: an address for Crossref's polite pool.
+          LEDGER_MAILTO: ${{ vars.LEDGER_MAILTO }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != pull_request ]; then
+            python3 -I tools/ledger_check.py --online .
+            exit 0
+          fi
+          mapfile -d '' -t files < <(git diff -z --name-only --diff-filter=d "$BASE_SHA...HEAD" -- claims predictions extractions)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "This pull request changes no file under claims/, predictions/ or extractions/; nothing to resolve."
+            exit 0
+          fi
+          python3 -I tools/ledger_check.py --online . --only "${files[@]}"
