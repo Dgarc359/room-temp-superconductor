@@ -407,7 +407,8 @@ def records(obj):
     (label, pressure_gpa, field_t, kind, tc_definition, tc_k)."""
     out = [(norm_label(smp["label"]), smp["pressure_gpa"], smp["field_t"], m["kind"], m["tc_definition"], m["tc_k"])
            for smp in obj["samples"] for m in smp["measurements"]]
-    return sorted(out, key=lambda r: (r[0], r[3], r[4], exact(r[1]), exact(r[2]), r[5] is not None,
+    # Sorted by (label, pressure_gpa, field_t, kind, tc_definition, tc_k with null first).
+    return sorted(out, key=lambda r: (r[0], exact(r[1]), exact(r[2]), r[3], r[4], r[5] is not None,
                                       exact(r[5]) if r[5] is not None else 0))
 
 
@@ -428,24 +429,46 @@ def records_match(a, b):
     return within(ta, tb, TC_TOLERANCE)
 
 
+def maximum_matching(a, b):
+    """A maximum matching of the records in a with those in b, by augmenting paths:
+    returns {index in a: index in b}. Only records with the same (label, kind,
+    tc_definition) can match, so each such group is matched on its own."""
+    groups = {}
+    for i, r in enumerate(a):
+        groups.setdefault((r[0], r[3], r[4]), ([], []))[0].append(i)
+    for j, r in enumerate(b):
+        if (r[0], r[3], r[4]) in groups:
+            groups[(r[0], r[3], r[4])][1].append(j)
+    matched = {}                                  # index in b -> index in a
+    for left, right in groups.values():
+        def augment(i, seen):
+            for j in right:
+                if j not in seen and records_match(a[i], b[j]):
+                    seen.add(j)
+                    if j not in matched or augment(matched[j], seen):
+                        matched[j] = i
+                        return True
+            return False
+        for i in left:
+            augment(i, set())
+    return {i: j for j, i in matched.items()}
+
+
 def pair_records(a, b):
-    """Greedy one-to-one pairing of two sorted record lists: each record of a, in order,
-    takes the first unused match in b. Returns (pairs, unmatched in a, unmatched in b)."""
-    used, pairs, left_a = set(), [], []
-    for ra in a:
-        for i, rb in enumerate(b):
-            if i not in used and records_match(ra, rb):
-                used.add(i)
-                pairs.append((ra, rb))
-                break
-        else:
-            left_a.append(ra)
-    return pairs, left_a, [rb for i, rb in enumerate(b) if i not in used]
+    """Pair two sorted record lists by a maximum matching. Returns (pairs, unmatched in a,
+    unmatched in b), the unmatched lists in sorted order."""
+    m = maximum_matching(a, b)
+    used = set(m.values())
+    return ([(a[i], b[j]) for i, j in sorted(m.items())], [r for i, r in enumerate(a) if i not in m],
+            [r for j, r in enumerate(b) if j not in used])
 
 
 def extractions_agree(a, b):
-    """a and b are two checked extraction objects."""
-    _, left_a, left_b = pair_records(records(a), records(b))
+    """a and b are two checked extraction objects: same number of records, and a perfect matching."""
+    ra, rb = records(a), records(b)
+    if len(ra) != len(rb):
+        return False
+    _, left_a, left_b = pair_records(ra, rb)
     return not left_a and not left_b
 
 

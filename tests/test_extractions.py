@@ -169,6 +169,39 @@ class Pairing(unittest.TestCase):
         self.assertFalse(lc.extractions_agree(one, ext(samples=[sample(label="s", tc=100)])))
         self.assertTrue(lc.extractions_agree(one, copy.deepcopy(one)))
 
+    def test_a_perfect_matching_is_found_where_greedy_fails(self):
+        def e(*pairs):
+            return ext(samples=[sample(label="s", pressure=p, tc=t) for p, t in pairs])
+        a = e((10, 100), (11, 98))
+        b = e((10, 100), (11, 101.5))
+        ra, rb = lc.records(a), lc.records(b)
+        # a1 matches b1 and b2; a2 matches only b1. Taking b1 for a1 first strands a2.
+        self.assertTrue(lc.records_match(ra[0], rb[0]) and lc.records_match(ra[0], rb[1]))
+        self.assertTrue(lc.records_match(ra[1], rb[0]) and not lc.records_match(ra[1], rb[1]))
+        self.assertTrue(lc.extractions_agree(a, b))
+        pairs, left_a, left_b = lc.pair_records(ra, rb)
+        self.assertEqual((len(pairs), left_a, left_b), (2, [], []))
+
+    def test_agree_is_symmetric(self):
+        import itertools
+        pool = [(p, t) for p in (10, 11) for t in (98, 100, 101.5)]
+        for na, nb in ((2, 2), (2, 3), (3, 3)):
+            for xs in itertools.combinations(pool, na):
+                for ys in itertools.combinations(pool, nb):
+                    a = ext(samples=[sample(label="s", pressure=p, tc=t) for p, t in xs])
+                    b = ext(samples=[sample(label="s", pressure=p, tc=t) for p, t in ys])
+                    self.assertEqual(lc.extractions_agree(a, b), lc.extractions_agree(b, a), (xs, ys))
+
+    def test_unmatched_records_come_from_a_maximum_matching_in_sorted_order(self):
+        a = ext(samples=[sample(label="s", pressure=10, tc=100), sample(label="s", pressure=11, tc=98),
+                         sample(label="s", pressure=50, tc=5)])
+        b = ext(samples=[sample(label="s", pressure=10, tc=100), sample(label="s", pressure=11, tc=101.5),
+                         sample(label="s", pressure=40, tc=None), sample(label="s", pressure=30, tc=7)])
+        _, left_a, left_b = lc.pair_records(lc.records(a), lc.records(b))
+        self.assertEqual([r[1] for r in left_a], [50])
+        self.assertEqual([r[1] for r in left_b], [30, 40])
+        self.assertFalse(lc.extractions_agree(a, b))
+
     def test_order_of_samples_does_not_matter(self):
         self.assertTrue(lc.extractions_agree(self.two(100, 50), ext(samples=[sample(label="s1", tc=50),
                                                                               sample(label="s0", tc=100)])))
