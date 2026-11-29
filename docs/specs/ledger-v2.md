@@ -81,8 +81,12 @@ qualifies.
 | `pressure_gpa` | number >= 0, the pressure of the prediction |
 | `predicted_tc_k` | number > 0. When the paper gives a range, the midpoint; the range goes in `summary` |
 | `method` | `eliashberg`, `allen-dynes`, `mcmillan`, `ml`, `other` |
-| `mu_star` | number in [0, 0.5], or `null` (not stated, or not applicable to `ml`) |
-| `stability` | object with exactly the keys `thermodynamic` and `dynamic`: `true` means the paper reports it stable, `false` unstable or metastable, `null` not checked yet |
+| `mu_star` | a number in [0, 0.5]; a range `[low, high]` with 0 <= low < high <= 0.5 when the paper gives one; `"not-stated"` when the paper gives none; `null` only when nobody has checked yet (and for `ml`) |
+| `stability` | object with exactly the keys `thermodynamic` and `dynamic`: `true` means the paper reports it stable, `false` unstable or metastable, `"not-reported"` the paper does not say, `null` not checked yet |
+
+`null` always means "not checked yet" and nothing else, because every `null`
+becomes a `--wanted` task. A value the paper leaves open has its own word, so
+that a field someone has checked never asks to be checked again.
 | `year`, `summary` | as for claims |
 | `status` | `retracted`, `confirmed`, `missed`, `not-made`, `untested` |
 | `claims` | list of claim ids, possibly empty; each must exist as `claims/<id>.json` |

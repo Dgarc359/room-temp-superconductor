@@ -6,7 +6,7 @@
   "pressure_gpa": 0,
   "predicted_tc_k": 167.5,
   "method": "eliashberg",
-  "mu_star": null,
+  "mu_star": [0.1, 0.16],
   "stability": {
     "thermodynamic": false,
     "dynamic": true

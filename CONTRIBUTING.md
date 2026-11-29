@@ -85,8 +85,8 @@ to what the rules in the README derive.
 | `pressure_gpa` | the pressure of the prediction in GPa, `0` or more |
 | `predicted_tc_k` | the predicted Tc in kelvin; when the paper gives a range, the midpoint (put the range in `summary`) |
 | `method` | `eliashberg`, `allen-dynes`, `mcmillan`, `ml` or `other` |
-| `mu_star` | the Coulomb pseudopotential the paper uses, from 0 to 0.5; `null` if the paper does not say or the method is `ml` |
-| `stability` | `{"thermodynamic": ..., "dynamic": ...}`: `true` if the paper reports the structure stable, `false` if unstable or metastable, `null` if nobody has checked yet |
+| `mu_star` | the Coulomb pseudopotential the paper uses, from 0 to 0.5; `[low, high]` if it gives a range; `"not-stated"` if it gives none; `null` if nobody has checked yet or the method is `ml` |
+| `stability` | `{"thermodynamic": ..., "dynamic": ...}`: `true` if the paper reports the structure stable, `false` if unstable or metastable, `"not-reported"` if the paper does not say, `null` if nobody has checked yet |
 | `year` | the year of the prediction paper |
 | `status` | `retracted`, `confirmed`, `missed`, `not-made` or `untested` |
 | `summary` | one or two sentences in your own words |

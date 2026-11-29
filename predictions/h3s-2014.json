@@ -6,7 +6,7 @@
   "pressure_gpa": 200,
   "predicted_tc_k": 197.5,
   "method": "allen-dynes",
-  "mu_star": null,
+  "mu_star": [0.1, 0.13],
   "stability": {
     "thermodynamic": true,
     "dynamic": true

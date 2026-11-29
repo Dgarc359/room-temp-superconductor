@@ -97,6 +97,11 @@ class WantedPredictions(unittest.TestCase):
             ("a", "check whether the prediction paper reports dynamic stability (stability.dynamic is null)"),
             ("a", "check which mu* the prediction paper uses (mu_star is null)")])
 
+    def test_checked_values_ask_for_nothing(self):
+        # A range, "not-stated" and "not-reported" record a check; only null asks for one.
+        for mu in ([0.1, 0.13], "not-stated"):
+            self.assertEqual(self.tasks(pred("a", mu_star=mu, thermo="not-reported", dyn=False)), [])
+
     def test_mu_star_task_only_for_methods_that_use_it(self):
         for method in ("eliashberg", "allen-dynes", "mcmillan"):
             self.assertEqual(len(self.tasks(pred("a", method=method, mu_star=None))), 1, method)

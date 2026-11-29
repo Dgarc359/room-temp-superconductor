@@ -48,6 +48,8 @@ SOURCE_KEYS = ("role", "ref", "title", "year", "independent")
 SOURCE_OPTIONAL = ("note",)
 MAX_SOURCES = 50
 PREDICTION_TOLERANCE = 0.2   # a synthesis confirms a prediction within this share of the predicted Tc
+NOT_STATED = "not-stated"     # mu_star: the paper gives no mu*
+NOT_REPORTED = "not-reported" # stability: the paper does not say
 LOWEST_T_SHARE = 0.8         # a null synthesis must have cooled below this share of the predicted Tc
 PREDICTION_STATUSES = ("retracted", "confirmed", "missed", "not-made", "untested")
 PREDICTION_ROLES = ("prediction", "calculation", "synthesis", "attempt", "retraction", "comment")
@@ -99,6 +101,17 @@ def derive_status(sources):
 
 def is_number(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def mu_star_ok(mu):
+    """A number from 0 to 0.5, a range [low, high] with 0 <= low < high <= 0.5, "not-stated"
+    (the paper gives none), or null (nobody has checked yet)."""
+    if mu is None or mu == NOT_STATED:
+        return True
+    if is_number(mu):
+        return 0 <= mu <= 0.5
+    return (isinstance(mu, list) and len(mu) == 2 and all(is_number(x) for x in mu)
+            and 0 <= mu[0] < mu[1] <= 0.5)
 
 
 def is_tristate(x):
@@ -264,17 +277,17 @@ def check_prediction(name, obj, claim_ids=None):
         errs.append("%s: predicted_tc_k must be a number of kelvin above 0" % name)
     if obj.get("method") not in METHODS:
         errs.append("%s: method must be one of %s" % (name, ", ".join(METHODS)))
-    mu = obj.get("mu_star")
-    if mu is not None and (not is_number(mu) or not 0 <= mu <= 0.5):
-        errs.append("%s: mu_star must be a number from 0 to 0.5, or null" % name)
+    if not mu_star_ok(obj.get("mu_star")):
+        errs.append("%s: mu_star must be a number from 0 to 0.5, a range [low, high] within it, "
+                    "\"not-stated\", or null" % name)
     st = obj.get("stability")
     if not isinstance(st, dict):
         errs.append("%s: stability must be an object" % name)
     else:
         check_keys(st, STABILITY_KEYS, (), name + " stability", errs)
         for k in STABILITY_KEYS:
-            if k in st and not is_tristate(st[k]):
-                errs.append("%s: stability.%s must be true, false or null" % (name, k))
+            if k in st and not (is_tristate(st[k]) or st[k] == NOT_REPORTED):
+                errs.append("%s: stability.%s must be true, false, \"not-reported\" or null" % (name, k))
     year = obj.get("year")
     if not is_int(year) or not 1900 <= year <= 2100:
         errs.append("%s: year must be a whole year" % name)

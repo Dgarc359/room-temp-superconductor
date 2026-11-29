@@ -121,12 +121,23 @@ class Predictions(unittest.TestCase):
         self.assertFails(variant(mu_star="0.1"), "mu_star must be")
         self.assertPasses(variant(mu_star=None))
         self.assertPasses(variant(mu_star=0.5))
+
+    def test_mu_star_range_and_not_stated(self):
+        # A paper that gives a range or no mu* has been checked: neither may look like null.
+        self.assertPasses(variant(mu_star=[0.1, 0.13]))
+        self.assertPasses(variant(mu_star=[0, 0.5]))
+        self.assertPasses(variant(mu_star="not-stated"))
+        for bad in ([0.13, 0.1], [0.1, 0.1], [0.1], [0.1, 0.2, 0.3], [0.1, 0.6], [-0.1, 0.1], [0.1, True],
+                    [0.1, "0.2"], "unknown", {"low": 0.1}):
+            self.assertFails(variant(mu_star=bad), "mu_star must be")
         self.assertFails(variant(structure="x" * 61), "structure must be")
         self.assertFails(variant(year=True), "year must be")
 
     def test_stability_keys(self):
         self.assertFails(variant(stability={"thermodynamic": True}), "missing dynamic")
         self.assertFails(variant(stability={"thermodynamic": True, "dynamic": 1}), "stability.dynamic must be")
+        self.assertPasses(variant(stability={"thermodynamic": "not-reported", "dynamic": False}))
+        self.assertFails(variant(stability={"thermodynamic": True, "dynamic": "unknown"}), "stability.dynamic must be")
         self.assertFails(variant(stability={"thermodynamic": True, "dynamic": None, "x": 1}), "unknown key x")
 
     def test_file_name_is_id(self):

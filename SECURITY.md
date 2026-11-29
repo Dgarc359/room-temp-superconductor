@@ -12,9 +12,9 @@ online check sends only DOIs and arXiv ids to Crossref and arXiv.
 A pull request's own version of the workflow and the checker is what runs on
 that pull request. So:
 
-- A pull request that changes anything outside `claims/` (the checker, its
-  tests, the workflow, the docs) is read line by line before its CI result
-  counts. A passing check from a pull request that edits the checker proves
+- A pull request that changes anything outside `claims/`, `predictions/` and
+  `extractions/` (the checker, its tests, the workflow, the docs) is read line
+  by line before its CI result counts. A passing check from a pull request that edits the checker proves
   nothing.
 - Workflows from first-time and outside contributors wait for the owner's
   approval before they run.
