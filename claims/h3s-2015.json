@@ -10,7 +10,7 @@
   "measurements": {
     "zero_resistance": true,
     "flux_expulsion": true,
-    "heat_capacity": null
+    "heat_capacity": false
   },
   "sources": [
     {
@@ -18,7 +18,8 @@
       "ref": "doi:10.1038/nature14964",
       "title": "Conventional superconductivity at 203 kelvin at high pressures in the sulfur hydride system",
       "year": 2015,
-      "independent": false
+      "independent": false,
+      "note": "Read in full (arXiv:1506.08190v1, not the journal version). Zero resistance: Fig. 1a and Extended Data Fig. 2e (the latter a D2S sample). Flux expulsion: Fig. 4a, zero-field-cooled and 20 Oe field-cooled magnetization of sulfur hydride at 155 GPa; Fig. 4c-e, M(H). Heat capacity: no specific-heat measurement or jump at Tc in the text, methods or figure captions."
     },
     {
       "role": "replication",
