@@ -9,8 +9,8 @@
   "summary": "Resistance measurements on laser-heated calcium superhydride showed a superconducting transition near 215 K at about 172 GPa.",
   "measurements": {
     "zero_resistance": true,
-    "flux_expulsion": null,
-    "heat_capacity": null
+    "flux_expulsion": false,
+    "heat_capacity": false
   },
   "sources": [
     {
@@ -18,7 +18,8 @@
       "ref": "doi:10.1103/PhysRevLett.128.167001",
       "title": "High-Temperature Superconducting Phase in Clathrate Calcium Hydride CaH6 up to 215 K at a Pressure of 172 GPa",
       "year": 2022,
-      "independent": false
+      "independent": false,
+      "note": "Read in full (arXiv:2103.16282v3, with supplement; figures via captions and text). Zero resistance: Fig. 2a inset, cells 4 and 5. Flux expulsion: not reported; the discussion of Fig. 3 says samples were too small to detect a Meissner signal, and field suppression of Tc (Figs. 3, S6) is a transport measurement. Heat capacity: no specific-heat measurement appears in the text or captions. The journal version and its erratum (doi:10.1103/PhysRevLett.129.269901) were not read."
     },
     {
       "role": "replication",
