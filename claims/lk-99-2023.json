@@ -8,9 +8,9 @@
   "status": "not-reproduced",
   "summary": "Preprints claimed superconductivity at or above 400 K at ambient pressure. Replications found none; a Cu2S impurity transition explains the reported resistance drop.",
   "measurements": {
-    "zero_resistance": null,
-    "flux_expulsion": null,
-    "heat_capacity": null
+    "zero_resistance": true,
+    "flux_expulsion": true,
+    "heat_capacity": false
   },
   "sources": [
     {
@@ -18,7 +18,8 @@
       "ref": "arxiv:2307.12008",
       "title": "The First Room-Temperature Ambient-Pressure Superconductor",
       "year": 2023,
-      "independent": false
+      "independent": false,
+      "note": "Read in full (v1). Fig. 1b: a thin film is said to reach zero resistivity, about 1e-10 to 1e-11 ohm cm. Fig. 1d: ZFC and FC magnetization at 10 Oe stays negative up to 400 K, offered as the Meissner effect. Fig. 4: heat capacity measured from 5 K to 400 K and used only for a Debye-model fit; no jump or anomaly near the claimed Tc is reported."
     },
     {
       "role": "comment",
