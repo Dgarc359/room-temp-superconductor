@@ -9,8 +9,8 @@
   "summary": "Films and pellets of silver particles in gold were reported to show vanishingly small resistance and diamagnetism at ambient conditions, with sample-specific transitions up to 286 K. A comment pointed to a repeated noise pattern in the published data, and no formal null result has been found.",
   "measurements": {
     "zero_resistance": true,
-    "flux_expulsion": null,
-    "heat_capacity": null
+    "flux_expulsion": true,
+    "heat_capacity": false
   },
   "sources": [
     {
@@ -18,7 +18,8 @@
       "ref": "arxiv:1807.08572",
       "title": "Coexistence of Diamagnetism and Vanishingly Small Electrical Resistance at Ambient Temperature and Pressure in Nanostructures",
       "year": 2018,
-      "independent": false
+      "independent": false,
+      "note": "Read in full (arXiv v3, with supplement). Flux expulsion: Fig. 3c shows a zero-field-cooled diamagnetic drop in a pellet; the main text and Movie S1 (not viewed) report repulsion by magnets; no field-cooled curve is plotted, though Table S1 lists an FC/ZFC scan. Heat capacity: no specific-heat measurement or anomaly in the text or figure captions."
     },
     {
       "role": "comment",
